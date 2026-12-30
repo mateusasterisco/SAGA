@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAGA · Análise portátil 6.5</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#0a1319;--paper:#111f26;--muted:#9db2bb;--ink:#e5f1f3;--accent:#64ddbf;--rule:#29414a;--warm:#ffc373}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1700px;margin:auto;padding:15px 18px}
+header,nav,.row,.actions,.logo,.btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:14px}
+.logo{font-weight:740;letter-spacing:1px;font-size:24px}
+.logo span{font-size:12px;letter-spacing:1.3px;color:var(--muted);padding-left:10px;border-left:1px solid var(--rule);margin-left:5px}
+button,select,input{background:#192c35;color:var(--ink);border:1px solid #324a56;border-radius:6px;padding:8px 11px;font:inherit;max-width:100%;min-height:34px}
+button{cursor:pointer;font-weight:530}
+button:hover:not(:disabled),select:hover{border-color:var(--accent);color:white}
+button:disabled{opacity:.45;cursor:default}
+button.main,button.main:hover:not(:disabled){background:var(--accent);color:#092227;font-weight:680;border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+nav{padding:11px 0}nav button{background:none;border-color:transparent;color:var(--muted)}
+nav button[aria-pressed=true]{color:var(--accent);background:#16352f;border-color:#28554f}
+nav small{margin-left:auto}small,.muted,details{color:var(--muted);font-size:12px}
+section{display:grid;grid-template-columns:minmax(210px,260px) minmax(0,1fr);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+aside,article{padding:13px;min-width:0}
+aside{background:var(--paper);border-right:1px solid var(--rule)}
+h2{font-size:13px;letter-spacing:.4px;margin:0;color:#cddfe2}
+.row{justify-content:space-between}
+.group{border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:12px}
+.item{display:flex;gap:6px;align-items:center;margin:7px 0}
+.item button{background:transparent;padding:4px;border:0;line-height:1.2}
+.name{flex:1;text-align:left;font-size:13px;word-break:break-word;min-width:0}
+.name small{display:block;margin-top:5px}
+label{display:flex;align-items:center;gap:5px}
+input[type=checkbox]{min-height:auto;accent-color:var(--accent);width:15px;height:15px;flex-shrink:0}
+.field{display:block;font-size:12px;color:var(--muted);margin-top:9px}
+.field input,.field select{width:100%;display:block;margin-top:4px;font-size:13px}
+#links button{width:100%;margin-top:13px}
+#list{max-height:355px;overflow:auto}
+summary{cursor:pointer;color:#cedfe3;margin-top:10px}
+p{margin:7px 0}
+#status{padding:9px 0;white-space:pre-line;overflow-wrap:anywhere;font-size:13px}
+.warn{color:var(--warm)}
+#chart{position:relative;border:1px solid #20343c;border-radius:6px;background:#091217;overflow:hidden}
+canvas{display:block;width:100%;height:clamp(310px,52vh,625px);touch-action:pan-y;cursor:crosshair}
+#cursor{position:absolute;inset:0}
+#empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);padding:10px;pointer-events:none}
+#empty strong{font-size:18px;font-weight:500;color:var(--ink)}
+#empty svg{margin:auto}
+#legend,#points,#live{display:flex;flex-wrap:wrap;gap:4px 15px;align-items:center;overflow-wrap:anywhere}
+#points,#live{font:13px/1.6 Consolas,monospace;min-height:28px;margin:5px 0}
+#legend{font-size:12px;margin:10px 0;max-height:96px;overflow:auto}
+#live{color:var(--accent)}
+#points{color:var(--warm)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-top:1px solid var(--rule);margin-top:12px;padding-top:10px}
+.stats span{display:block;font-size:11px;color:var(--muted);letter-spacing:.5px}
+.stats b{font:500 15px/1.8 Consolas,monospace}
+#note{font-size:12px;color:var(--muted);margin-top:8px}
+footer{color:var(--muted);font-size:12px;padding:12px 0}
+@media(max-width:780px){section{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--rule)}#list{max-height:130px}.field{display:inline-block;vertical-align:top;width:48%;margin-right:1%}#links button{width:auto}main{padding:10px}aside,article{padding:10px}nav small{display:none}.logo{font-size:21px}button,input,select{font-size:13px;padding:7px}canvas{height:345px}}
+@media(max-width:440px){.stats{grid-template-columns:1fr 1fr}.logo span{font-size:10px}}
+</style></head>
+<body><main>
+<header>
+<div class="logo"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke-width="2.3"><circle cx="20" cy="20" r="18" stroke="#64ddbf"/><path d="M3 20H11L16 12L22 28L27 20H37" stroke="#ffc373" stroke-linejoin="round"/></svg>SAGA<span>ANÁLISE PORTÁTIL · 6.5</span></div>
+<div class="actions"><button id="saveApp">Baixar aplicativo HTML ↓</button><button id="open" class="main">Abrir medições…</button><input id="pick" type="file" multiple accept=".s1p,.s2p,.csv,.sagaview" hidden></div></header>
+<nav><button data-mode="trace" aria-pressed="true">Curvas</button><button data-mode="smith">Carta de Smith</button><button data-mode="gain">Ganho</button><small>Arquivos locais · Sem conexão com instrumentos</small></nav>
+<section>
+<aside>
+<div class="group"><div class="row"><h2>Medições <span id="count"></span></h2><button id="clean">Limpar</button></div><div id="list"></div>
+<small id="tip">Arraste S1P, S2P ou CSV para cá. Selecione vários para comparar.</small>
+</div>
+<div id="plots">
+<label class="field">Grandeza<select id="method"><option value="db">Magnitude · dB</option><option value="phase">Fase · graus</option><option value="vswr">ROE · S11</option></select></label>
+<div class="actions" style="margin:12px 0"><label><input id="a" type="checkbox" checked>S11</label><label id="bwrap"><input id="b" type="checkbox" checked>S21</label></div>
+</div>
+<div id="links" hidden>
+<label class="field">Método<select id="model"><option value="three">Três antenas</option><option value="identical">Duas referências idênticas</option><option value="known">Referência conhecida</option></select></label>
+<label class="field">A × X · referência e antena em teste<select id="ax"></select></label>
+<label class="field" id="abwrap">A × B · duas referências<select id="ab"></select></label>
+<label class="field" id="bxwrap">B × X · segunda referência e teste<select id="bx"></select></label>
+<label class="field">Distância comum entre centros (m)<input id="dist" inputmode="decimal" autocomplete="off"></label>
+<label class="field" id="refwrap" hidden>Ganho constante de A (dBi)<input id="ref" inputmode="decimal" autocomplete="off"></label>
+<button id="compute" class="main">Calcular ganhos</button>
+<p class="muted">X é a antena em teste. Use a mesma distância, polarização e alinhamento em todos os pares.</p>
+</div>
+<details id="help"><summary>Como interpretar</summary><p id="guide"></p><p>Os rótulos de calibração e de filtros vêm dos arquivos. Confirme a origem e a janela usada antes de comparar.</p></details>
+<details><summary>Salvar e reabrir</summary><p>Salve a sessão para guardar os arquivos de entrada e ajustes de visualização em um único .sagaview. Abra-o por “Abrir medições” em uma sessão vazia. Ele contém os seus dados.</p></details>
+</aside>
+<article>
+<div class="row"><div class="btns"><button id="fit">Ajustar</button><button id="minus" aria-label="Reduzir zoom">−</button><button id="plus" aria-label="Aumentar zoom">+</button><button id="reset">Limpar marcas</button></div><div class="btns"><button id="saveSession">Salvar sessão</button><button id="out">CSV</button><button id="png">PNG</button></div></div>
+<div role="status" id="status"></div>
+<div id="legend"></div>
+<div id="chart"><canvas id="plot" aria-label="Gráfico de medições"></canvas><canvas id="cursor" aria-label="Use as setas para navegar e Enter para marcar" tabindex="0"></canvas>
+<div id="empty"><svg width="110" height="56" viewBox="0 0 110 56" fill="none"><path d="M12 9V47H101" stroke="#55737f" stroke-width="1.5"/><path d="M15 16C34 15 32 23 44 22S54 43 62 40 75 8 98 14" stroke="#64ddbf" stroke-width="2.4"/><path d="M15 34C31 25 35 39 51 26S70 30 98 23" stroke="#ffc373" stroke-width="1.9"/></svg><strong id="message">Abra uma medição</strong><span id="sub">Touchstone 1.x ou CSV do SAGA</span></div>
+</div>
+<div id="live"></div><div id="points"></div>
+<div class="stats" id="stats"></div>
+<div id="note"></div>
+</article></section>
+<footer>Processamento local no navegador. Não altera os arquivos de origem. A aquisição, a calibração e o controle das torres ficam na edição Python.</footer>
+</main>
+<script>"use strict";
+const C0=299792458,MAX_POINTS=180000,MAX_FILES=16,MAX_BYTES=16*1024*1024;
+function must(ok,msg){if(!ok)throw Error(msg)}
+function num(x){
+ const s=String(x).trim().replace(',','.').replace(/[dD]/,'e');
+ must(/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s)&&Number.isFinite(+s),'Valor inválido · '+s.slice(0,36));
+ return +s;
+}
+function freqFactor(unit){const val={hz:1,khz:1e3,mhz:1e6,ghz:1e9}[unit.toLowerCase()];must(typeof val==='number','Unidade de frequência inválida.');return val}
+function complexPair(kind,a,b){
+ let db=a,phase=b;
+ if(kind==='RI'){db=20*Math.log10(Math.hypot(a,b));phase=Math.atan2(b,a)*180/Math.PI}
+ if(kind==='MA'){must(a>=0,'Magnitude negativa em MA.');db=20*Math.log10(a)}
+ if(db<=-6000)db=-Infinity;
+ must((db===-Infinity||Number.isFinite(db))&&db<=3000&&Math.abs(phase||0)<1e15,'Par complexo fora da faixa.');
+ return {db,phase};
+}
+function addRow(rows,f,a,b){
+ must(Number.isFinite(f)&&f>=0&&f<=1e16,'Frequência inválida.');
+ must(!rows.length||f>rows[rows.length-1].f,'As frequências devem ser crescentes, sem repetições.');
+ must(rows.length<MAX_POINTS,'Limite de pontos por curva excedido.');
+ rows.push({f,a,b});
+}
+function flags(meta){
+ const counts=Array.from(meta.matchAll(/avg_?saga\s*(?:=\s*)?(\d+)\b/gi),m=>Number(m[1]));
+ must(!counts.length||counts[0]>0&&counts[0]<1e9&&new Set(counts).size===1,'Contagem AVG inválida.');
+ return {avg:counts[0]||null,sim:/simula[cç][aã]o|simulated|sint[eé]tico/i.test(meta),gate:/gate_saga|time gate|filtro:\s*.+/i.test(meta),
+ adj:/ajustes_saga|ajustes:\s*.+/i.test(meta),cal:/calibrated saga|perfil:\s*.+|calibrad[oa]/i.test(meta),
+ rel:/normaliza[dç]|relativ[oa]/i.test(meta)}
+}
+function touch(name,s){
+ const double=/\.s2p$/i.test(name),n=double?9:3,rows=[];
+ let unit=1e9,kind='MA',z=50,z2=50,header=false,meta='',nums=[];
+ for(let line of s.split(/\n/)){
+   const j=line.indexOf('!');if(j>=0){meta+=line.slice(j+1)+'\n';line=line.slice(0,j)}
+   line=line.trim();if(!line)continue;
+   must(line[0]!=='[','A edição portátil aceita Touchstone 1.x.');
+   if(line[0]==='#'){
+     must(!header&&!rows.length&&!nums.length,'Cabeçalho repetido ou fora de ordem.');
+     header=true;
+     const opts=line.slice(1).trim().toUpperCase().split(/\s+/).filter(Boolean);
+     let seen=new Set();
+     for(let i=0;i<opts.length;i++){
+       let k=opts[i],type='par';
+       if(/^(G|M|K)?HZ$/.test(k)){unit=freqFactor(k);type='unit'}
+       else if(/^(RI|MA|DB)$/.test(k)){kind=k;type='kind'}
+       else if(k==='R'){type='z';z=num(opts[++i]);z2=double&&i+1<opts.length?num(opts[++i]):z;must(z>0&&z2>0,'Impedância inválida.')}
+       else must(k==='S','Somente parâmetros S em DB, MA ou RI.');
+       must(!seen.has(type),'Opção repetida no Touchstone.');seen.add(type);
+     }continue;
+   }
+   const parts=line.split(/\s+/).map(num);
+   must((nums.length?parts.length%2===0:parts.length%2===1)&&parts.length+nums.length<=n,'Registro incompleto ou fora do padrão de uma ou duas portas.');
+   nums=nums.concat(parts);if(nums.length===n){
+     addRow(rows,nums[0]*unit,complexPair(kind,nums[1],nums[2]),double?complexPair(kind,nums[3],nums[4]):null);
+     nums=[];
+   }
+ }
+ must(rows.length>0&&!nums.length,'Arquivo vazio ou última linha incompleta.');
+ must(!/unmeasured parameters[^\n]*(?:S11|S21)/i.test(meta),'Arquivo com S11 ou S21 marcado como ausente.');
+ return {name,rows,z,z2,meta:meta.slice(0,1200),...flags(meta),defaultUnit:!header};
+}
+function csvFields(s,sep){
+ let values=[],buf='',quote=false;
+ for(let i=0;i<s.length;i++){
+  const c=s[i];if(c==='"'){if(quote&&s[i+1]==='"'){buf+='"';i++}else quote=!quote}
+  else if(c===sep&&!quote){values.push(buf.trim());buf=''}else buf+=c;
+ }must(!quote,'Aspas não fechadas no CSV.');values.push(buf.trim());return values;
+}
+function csv(name,s){
+ let lines=s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),meta='',rows=[];
+ while(lines.length&&/^[!#]/.test(lines[0])&&!/freq/i.test(lines[0]))meta+=lines.shift()+'\n';
+ must(lines.length>0,'CSV vazio.');
+ const title=lines.shift().replace(/^#\s*/,''),sep=title.includes(';')?';':title.includes('\t')?'\t':',';
+ const h=csvFields(title,sep).map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,''));
+ must(!h.includes('s11relativodb'),'S11 relativo deve ser aberto na edição Python.');
+ const fi=h.findIndex(x=>/^freq(?:uency)?(?:[kmg]?hz)$/.test(x));
+ must(fi>=0&&new Set(h).size===h.length,'O CSV precisa de cabeçalho único com freq_Hz e parâmetros S do SAGA.');
+ const unit=freqFactor(h[fi].replace(/^freq(?:uency)?/,'')),idx=(...keys)=>h.findIndex(k=>keys.includes(k));
+ const channel=k=>{
+   const r=idx(k+'real',k+'re'),i=idx(k+'imag',k+'im'),d=idx(k+'db',k+'logmagdb'),m=idx(k+'mag'),p=idx(k+'angdeg',k+'phase',k+'phasedeg',k+'deg');
+   must(!((r>=0||i>=0)&&(d>=0||m>=0||p>=0))&&!(d>=0&&m>=0),'Colunas ambíguas em '+k.toUpperCase());
+   if(r>=0&&i>=0)return row=>complexPair('RI',num(row[r]),num(row[i]));
+   if(d>=0)return row=>complexPair('DB',num(row[d]),p<0?null:num(row[p]));
+   if(m>=0)return row=>complexPair('MA',num(row[m]),p<0?null:num(row[p]));
+   must([r,i,p].every(t=>t<0),'Colunas incompletas em '+k.toUpperCase());return null;
+ };
+ const a=channel('s11'),b=channel('s21');must(a||b,'Faltam S11 ou S21 no CSV.');
+ const iz=idx('z01ohm','z0ohm'),iz2=idx('z02ohm');let z=null,z2=null;
+ const extras=['perfisaga','perfilsaga','gatesaga','ajustessaga','simulacaosaga','avgsaga','origem'].map(x=>idx(x)).filter(x=>x>=0);
+ let lastMeta;
+ for(const line of lines){
+   const row=csvFields(line,sep);must(row.length===h.length,'Colunas inconsistentes no CSV.');
+   const desc=extras.map(i=>row[i]?h[i].replace('gatesaga','gate_saga').replace('ajustessaga','ajustes_saga')+' '+row[i]:'').join(' ');
+   if(!rows.length){lastMeta=desc;meta+=desc}else must(desc===lastMeta,'O processamento muda dentro do CSV.');
+   if(iz>=0){const value=num(row[iz]);must(value>0&&(z===null||z===value),'Z0 inválido ou variável.');z=value}
+   if(iz2>=0){const value=num(row[iz2]);must(value>0&&(z2===null||z2===value),'Z0 da porta 2 inválido ou variável.');z2=value}
+   addRow(rows,num(row[fi])*unit,a?a(row):null,b?b(row):null);
+ }
+ must(rows.length>0,'Sem amostras no CSV.');return {name,rows,z,z2,meta:meta.slice(0,1200),...flags(meta)}
+}
+function parseFile(name,s){
+ must(typeof s==='string'&&s.length<=MAX_BYTES&&typeof name==='string'&&name.length<=260,'Arquivo inválido ou grande demais.');
+ s=s.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+ if(/\.s[12]p$/i.test(name))return touch(name,s);
+ if(/\.csv$/i.test(name))return csv(name,s);
+ throw Error('Escolha .s1p, .s2p ou .csv.');
+}
+function nearest(rows,f){
+ let lo=0,hi=rows.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].f<f)lo=mid+1;else hi=mid}
+ if(lo&&f-rows[lo-1].f<=rows[lo].f-f)return rows[lo-1];return rows[lo]
+}
+function reading(p,mode){
+ if(!p)return null;
+ if(mode==='phase')return Number.isFinite(p.db)?p.phase:null;
+ if(mode==='vswr'){if(p.db>=0)return null;const g=Math.pow(10,p.db/20);return (1+g)/(1-g)}
+ if(mode==='smith'){
+  if(p.db===-Infinity)return [0,0];if(p.phase===null)return null;
+  const g=Math.pow(10,p.db/20),t=p.phase*Math.PI/180;return [g*Math.cos(t),g*Math.sin(t)]
+ }
+ return Number.isFinite(p.db)?p.db:null
+}
+function solve(method,links,d,ref){
+ must(['known','identical','three'].includes(method),'Método desconhecido.');
+ must(Number.isFinite(d)&&d>=1e-9&&d<1e9,'Informe a distância em metros.');
+ if(method==='known')must(Number.isFinite(ref)&&Math.abs(ref)<1e4,'Informe o ganho conhecido em dBi.');
+ const need=method==='three'?3:method==='identical'?2:1;
+ must(links.length===need&&links.every(Boolean),'Escolha os enlaces necessários.');
+ must(new Set(links).size===need,'Use medições diferentes nos pares.');
+ must(links.every(l=>!l.rel&&l.rows[0].b),'É necessário S21 absoluto em todos os enlaces.');
+ for(let key of ['sim','gate','adj'])must(links.every(l=>!!l[key]===!!links[0][key]),'As marcas de simulação ou de processamento são incompatíveis.');
+ for(let key of ['z','z2'])must(new Set(links.map(l=>l[key]).filter(Boolean)).size<=1,'Referências de impedância diferentes.');
+ must(new Set(links.map(l=>l.source).filter(Boolean)).size===links.filter(l=>l.source).length,'Há arquivos com conteúdo idêntico. Confira os pares.');
+ const rows=[];let rejected=0;
+ for(const a of links[0].rows){
+   if(!a.f){rejected++;continue}
+   const group=links.map(l=>nearest(l.rows,a.f));
+   if(!group.every(r=>Math.abs(r.f-a.f)<=Math.max(1e-6,a.f*1e-12)&&Number.isFinite(r.b.db))){rejected++;continue}
+   const path=4*Math.PI*a.f*d/C0;must(path>0&&Number.isFinite(path),'Distância ou frequência fora de faixa.');const fs=20*Math.log10(path),[ax,ab,bx]=group.map(r=>r.b.db+fs);
+   const ga=method==='known'?ref:method==='identical'?ab/2:(ab+ax-bx)/2;
+   const gb=method==='known'?null:ab-ga,gx=ax-ga;
+   rows.push({f:a.f,x:gx,y:ga,w:gb,two:method==='known'?null:ax-ab/2,delta:method==='known'?null:gx-(ax-ab/2)});
+ }
+ must(rows.length,'Sem frequências positivas comuns com S21 finito.');
+ return {rows,rejected,sim:!!links[0].sim}
+}
+
+const $=id=>document.getElementById(id),tabs=Array.from(document.querySelectorAll('[data-mode]'));
+const swatches=['#62dfc5','#ffbc64','#76b6ff','#f392aa','#b5de74','#c49dfa','#52ccff','#f98f55','#90cfbd','#ffda87'];
+const fmt=(x,n=3)=>Number.isFinite(x)?x.toLocaleString('pt-BR',{maximumFractionDigits:n,useGrouping:false}):'—';
+const hz=x=>fmt(x/1e6,6)+' MHz',files=[],ids=['ax','ab','bx'],fields=['model','method','dist','ref',...ids];
+let mode='trace',uid=1,series=[],result=null,view=null,box=null,pins=[],focus=null,busy=false,cleanSource='',config='',active=0;
+const graph=$('plot'),cursor=$('cursor'),pen=graph.getContext('2d'),marker=cursor.getContext('2d');
+function put(el,txt){$(el).textContent=txt}
+function tag(el,s,color){const t=document.createElement('span');t.textContent=s;if(color)t.style.color=color;$(el).append(t);return t}
+function error(msg){put('status',msg);$('status').className='warn'}
+function save(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function note(l){return [l.sim?'SIMULAÇÃO':'',l.rel?'relativo':'',l.gate?'gate':'',l.adj?'ajustes':'',l.cal?'perfil declarado':'',l.avg?'AVG ×'+l.avg:'',l.defaultUnit?'padrão GHz · MA':''].filter(Boolean).join(' · ')}
+function buildList(){
+ $('list').replaceChildren();put('count',files.length||'');$('tip').hidden=!!files.length;
+ for(const l of files){
+  let div=document.createElement('div');div.className='item';
+  let check=document.createElement('input');check.type='checkbox';check.checked=l.visible;check.hidden=mode==='gain';check.setAttribute('aria-label','Exibir '+l.name);
+  check.onchange=()=>{l.visible=check.checked;invalidate()};
+  let name=document.createElement('button');name.className='name';name.textContent=l.id+' · '+l.name;
+  name.title=l.meta||l.name;name.onclick=()=>{if(mode==='gain'){put('status',l.name+' · '+(l.meta||'Sem metadados'));return}for(let k of files)k.visible=k===l;buildList();invalidate()};
+  let info=document.createElement('small');info.textContent=[l.rows.length+' pts',l.z?l.z+' Ω':'Z₀ não informado',note(l)].filter(Boolean).join(' · ');
+  name.append(info);
+  let remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label','Remover '+l.name);
+  remove.onclick=()=>{files.splice(files.indexOf(l),1);buildList();invalidate()};
+  div.append(check,name,remove);$('list').append(div);
+ }
+ for(let id of ids){
+   let keep=$(id).value;$(id).replaceChildren(new Option('Selecionar S21…',''));
+   for(let l of files)if(l.rows[0].b&&!l.rel)$(id).add(new Option(l.id+' · '+l.name,l.id));
+   $(id).value=keep; if($(id).selectedIndex<0)$(id).selectedIndex=0;
+ }
+ $('clean').disabled=$('saveSession').disabled=!files.length;
+}
+function session(){
+ return {format:'SAGA-VIEW-1',mode,files:files.map(l=>({name:l.name,data:l.source,id:l.id,visible:l.visible})),
+ values:Object.fromEntries(fields.map(k=>[k,$(k).value])),a:$('a').checked,b:$('b').checked,
+ pins:pins.map(x=>({f:x.f,index:x.index})),view,computed:!!result}
+}
+function validateSession(s){
+ must(s&&s.format==='SAGA-VIEW-1'&&['trace','smith','gain'].includes(s.mode)&&Array.isArray(s.files)&&s.files.length>0&&s.files.length<=MAX_FILES&&s.values,'Sessão inválida.');
+ must(['db','phase','vswr'].includes(s.values.method)&&['known','identical','three'].includes(s.values.model)&&fields.every(k=>typeof s.values[k]==='string'&&s.values[k].length<128),'Parâmetros da sessão inválidos.');
+ must(s.files.every(l=>l&&Number.isSafeInteger(l.id)&&l.id>0&&l.id<1e6&&typeof l.visible==='boolean')&&new Set(s.files.map(l=>l.id)).size===s.files.length,'Identificadores inválidos.');
+ must(!s.view||(Array.isArray(s.view)&&s.view.length===2&&s.view.every(v=>Number.isFinite(v)&&Math.abs(v)<=2e16)&&s.view[1]-s.view[0]>=1e-6),'Zoom inválido.');
+ must(Array.isArray(s.pins)&&s.pins.length<=2&&s.pins.every(p=>p&&Number.isFinite(p.f)&&Number.isInteger(p.index)&&p.index>=0&&p.index<32),'Marcadores inválidos.');
+ return s.files.map(l=>({...parseFile(l.name,l.data),source:l.data,id:l.id,visible:l.visible}))
+}
+async function receive(collection){
+ if(busy||!collection.length)return;
+ busy=true;$('open').disabled=true;
+ try{
+  const items=Array.from(collection),restoring=items.some(f=>/\.sagaview$/i.test(f.name));
+  must(!restoring||(!files.length&&items.length===1),'Abra uma sessão sozinha, após salvar e limpar as curvas atuais.');
+  must(files.length+items.length<=MAX_FILES,'Até 16 arquivos por sessão.');
+  must(items.reduce((n,f)=>n+f.size,0)<=48*1024*1024,'Abra até 48 MB por vez.');
+  let parsed=[],state=null;
+  for(let f of items){
+   put('status','Lendo '+f.name+'…');
+   const data=await f.text();
+   if(restoring){state=JSON.parse(data);parsed=validateSession(state)}
+   else{must(f.size<=MAX_BYTES,'Cada medição pode ter até 16 MB.');parsed.push({...parseFile(f.name,data),source:data,visible:true,id:uid++})}
+  }
+  const all=files.concat(parsed);
+  must(all.reduce((n,l)=>n+l.rows.length,0)<=450000,'Limite de 450 mil frequências por sessão.');
+  must(all.reduce((n,l)=>n+l.source.length,0)<=30*1024*1024,'Os arquivos juntos excedem a capacidade da sessão.');
+  if(state){mode=state.mode;uid=Math.max(...parsed.map(l=>l.id))+1}
+  files.push(...parsed);buildList();
+  if(state){
+    for(let k of fields)$(k).value=state.values[k];
+    $('a').checked=!!state.a;$('b').checked=!!state.b
+  }
+  changeTab(mode);
+  if(state){if(mode==='gain'&&state.computed)calculate();view=state.view;pins=state.pins.filter(p=>series[p.index]);draw()}
+ }catch(e){error(e.message)}
+ finally{busy=false;$('open').disabled=false;$('pick').value=''}
+}
+function changeTab(next){
+ mode=next;
+ for(let b of tabs)b.setAttribute('aria-pressed',String(b.dataset.mode===next));
+ $('links').hidden=next!=='gain';$('plots').hidden=next!=='trace';
+ for(let id of ['plus','minus','fit'])$(id).hidden=next==='smith';
+ put('guide',next==='gain'?'Friis em espaço livre. Para cada par, a soma dos ganhos é S21 em dB + 20 log₁₀(4πfd/c). No método de três antenas, X = (AX + BX − AB)/2 usando essas somas. Com referências idênticas, A = AB/2. O ganho conhecido é constante na faixa.':next==='smith'?'S11 complexo. O centro indica reflexão nula. A metade superior é indutiva. O círculo externo corresponde a |Γ| = 1. A impedância depende do Z₀ informado.':'Use a caixa para sobrepor curvas. Clique no nome para isolar uma medição. A ROE só aparece para |S11| menor que 1. Magnitude zero não possui dB finito nem fase definida.');
+ buildList();invalidate()
+}
+function invalidate(){
+ const m=$('model').value;
+ $('abwrap').hidden=m==='known';$('bxwrap').hidden=m!=='three';$('refwrap').hidden=m!=='known';
+ $('bwrap').hidden=$('method').value==='vswr';
+ result=null;view=null;pins=[];focus=null;config='';refresh();
+}
+function calculate(){
+ invalidate();
+ try{
+  const m=$('model').value,d=num($('dist').value||'0'),ref=m==='known'?num($('ref').value):0;
+  const links=ids.slice(0,m==='known'?1:m==='identical'?2:3).map(k=>files.find(l=>l.id===+$(k).value));
+  result=solve(m,links,d,ref);
+  config=[m==='known'?'Referência conhecida':m==='three'?'Três antenas':'Duas idênticas',fmt(d,5)+' m',...links.map((l,i)=>ids[i].toUpperCase()+' #'+l.id)].join(' · ');
+  refresh()
+ }catch(e){error(e.message)}
+}
+function refresh(){
+ series=[];const method=mode==='smith'?'smith':$('method').value;
+ $('legend').replaceChildren();$('stats').replaceChildren();$('status').className='';
+ let msg='',hint='',excluded=0;
+ function push(name,rows,key,data,unit){
+   if(!data.some(Boolean)){excluded++;return}
+   series.push({name,rows,key,data,unit,color:swatches[series.length%swatches.length],index:series.length});
+ }
+ if(mode==='gain'){
+   if(result){
+     for(let [k,n] of [['x','X · teste'],['y','A · referência'],['w','B · referência'],['two','X · refs. idênticas']]){
+       if((k==='w'||k==='two')&&$('model').value!=='three')continue;
+       push(n,result.rows,k,result.rows.map(r=>[r.f,r[k]]),'dBi')
+     }
+     msg=(result.sim?'SIMULAÇÃO · ':'')+config+' · '+result.rows.length+' pontos comuns · '+result.rejected+' excluídos de AX'
+   }else msg='Selecione os pares com S21 e informe a distância.';
+   hint='Estimativa de ganho realizado na direção medida. Exige campo distante, cabos calibrados, linha de visada e polarizações alinhadas. Reflexões e diferenças entre janelas de gate podem alterar o resultado. Não há interpolação.'
+ }else{
+   for(const l of files.filter(f=>f.visible)){
+    for(const k of ['a','b']){
+      if(k==='b'&&['smith','vswr'].includes(method)||mode!=='smith'&&!$(k).checked)continue;
+      if(!l.rows[0][k])continue;
+      const data=l.rows.map(r=>{const y=reading(r[k],method);return y===null?null:method==='smith'?y:[r.f,y]});
+      push((k==='a'?'S11':'S21')+' · '+l.id+' '+l.name,l.rows,k,data,method==='phase'?'°':method==='vswr'?'':method==='smith'?'Γ':'dB');
+      if(series.length&&series[series.length-1].rows===l.rows)series[series.length-1].z=l.z;
+    }
+   }
+   msg=series.length?series.length+' traço(s) · clique para marcar dois pontos · Esc limpa':files.length?'Confira canais, fase e curvas visíveis.':'Selecione arquivos salvos para começar.';
+   if(excluded)msg+=' · '+excluded+' traço(s) sem valores válidos.';
+   hint=mode==='smith'?'S11 em coordenadas de Γ. Os pontos fora do círculo indicam |Γ| > 1.':'Roda sobre o gráfico para ampliar. Use as setas e Enter com o gráfico em foco. As leituras seguem as amostras reais.';
+ }
+ if(mode==='gain'&&result){const chosen=ids.slice(0,$('model').value==='known'?1:$('model').value==='identical'?2:3).map(k=>files.find(l=>l.id===+$(k).value));
+  if(chosen.some(l=>!l.cal))msg+=' · Confira a calibração. Falta identificação de perfil em pelo menos um par.';
+  if(chosen.some(l=>l.adj||l.gate))msg+=' · Compare as janelas e os ajustes em cada arquivo.';
+ }
+ const missing=series.reduce((n,s)=>n+s.data.reduce((a,p)=>a+(!p?1:0),0),0);
+ if(missing)msg+=' · '+missing+' amostras sem valor exibível.';
+ put('status',msg);put('note',hint);
+ for(let s of series)tag('legend',(s.index+1)+'  ━  '+s.name,s.color);
+ $('empty').hidden=!!series.length;
+ put('message',!files.length?'Abra uma medição':mode==='gain'?'Configure o enlace':'Nenhum traço visível');
+ put('sub',!files.length?'Touchstone 1.x ou CSV do SAGA':mode==='gain'?'A e B são as referências. X é a antena em teste.':'Confira os dados e os canais disponíveis.');
+ $('out').disabled=$('png').disabled=!series.length;
+ draw()
+}
+
+
+function size(canvas,c,w,h){
+ let ratio=Math.min(window.devicePixelRatio||1,2);
+ canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+ c.setTransform(ratio,0,0,ratio,0,0)
+}
+function bounds(){
+ let lo=Infinity,hi=-Infinity;
+ for(let s of series){lo=Math.min(lo,s.rows[0].f);hi=Math.max(hi,s.rows.at(-1).f)}
+ if(lo===hi){const pad=Math.max(1,lo*.001);lo=Math.max(0,lo-pad);hi+=pad}
+ return [lo,hi]
+}
+function stats(){
+ $('stats').replaceChildren();
+ if(!series.length)return;
+ const s=series[0];
+ function stat(t,v){const item=tag('stats',''),a=document.createElement('span'),b=document.createElement('b');a.textContent=t;b.textContent=v;item.append(a,b)}
+ let min=Infinity,max=-Infinity,mi=0,ma=0,diff=0;
+ for(let i=0;i<s.data.length;i++){
+   const p=s.data[i];if(!p)continue;
+   let y=mode==='smith'?Math.hypot(...p):p[1];
+   if(y<min){min=y;mi=i}if(y>max){max=y;ma=i}
+   if(mode==='gain')diff=Math.max(diff,Math.abs(s.rows[i].delta||0))
+ }
+ const unit=mode==='smith'?'|Γ|':s.unit;
+ stat((mode==='gain'?'X':'1º TRAÇO')+' · MÍNIMO',fmt(min)+' '+unit);
+ stat('FREQ. DO MÍNIMO',hz(s.rows[mi].f));
+ if(mode==='gain'&&$('model').value==='three')stat('MAIOR |Δ| ENTRE MÉTODOS',fmt(diff)+' dB');
+ else stat('MÁXIMO',fmt(max)+' '+unit);
+}
+function draw(){
+ let w=Math.max(200,graph.clientWidth),h=Math.max(200,graph.clientHeight);
+ size(graph,pen,w,h);size(cursor,marker,w,h);
+ box=null;focus=null;stats();put('live','');put('points','');
+ if(!series.length)return;
+ let smith=mode==='smith',left=58,top=18,right=w-17,bottom=h-39;
+ let [lo,hi]=view||bounds(),min=Infinity,max=-Infinity,radius=1.04;
+ for(let s of series)for(let p of s.data){
+    if(!p)continue;
+    if(smith){radius=Math.max(radius,Math.abs(p[0])*1.04,Math.abs(p[1])*1.04)}
+    else if(p[0]>=lo&&p[0]<=hi){min=Math.min(min,p[1]);max=Math.max(max,p[1])}
+ }
+ if(smith){
+   let half=Math.min(w,h)*.445;left=w/2-half;right=w/2+half;top=h/2-half;bottom=h/2+half;
+   lo=min=-radius;hi=max=radius
+ }else if(!Number.isFinite(min)){
+   view=null;return draw()
+ }else{
+   let pad=Math.max((max-min)*.1,.1);min-=pad;max+=pad
+ }
+ const X=x=>left+(x-lo)/(hi-lo)*(right-left),Y=y=>bottom-(y-min)/(max-min)*(bottom-top);
+ box={left,right,top,bottom,lo,hi,X,Y,w,h,smith};
+ pen.font='11px system-ui';pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle='#9db2bb';pen.strokeStyle='#20343d';
+ function line(x,y,a,b){pen.beginPath();pen.moveTo(x,y);pen.lineTo(a,b);pen.stroke()}
+ if(smith){
+   const circle=(x,y,r)=>{pen.beginPath();pen.arc(X(x),Y(y),r*(right-left)/(hi-lo),0,2*Math.PI);pen.stroke()};
+   pen.strokeStyle='#638691';circle(0,0,1);pen.save();pen.clip();pen.strokeStyle='#334952';
+   line(X(-1),Y(0),X(1),Y(0));
+   for(let r of [.2,.5,1,2,5]){
+    circle(r/(1+r),0,1/(1+r));circle(1,1/r,1/r);circle(1,-1/r,1/r);
+    pen.fillText(String(r),X((r-1)/(r+1)),Y(0)-9)
+   }
+   pen.restore();pen.fillText('+jX',w/2,10);pen.fillText('−jX',w/2,h-10)
+ }else{
+   const nx=Math.max(2,Math.min(10,Math.floor((right-left)/95))),ny=Math.max(4,Math.min(9,Math.floor(h/58)));
+   for(let i=0;i<=nx;i++){
+    const v=lo+(hi-lo)*i/nx,x=X(v);line(x,top,x,bottom);
+    pen.textAlign=i===nx?'right':i===0?'left':'center';pen.fillText(fmt(v/1e6,Math.min(6,Math.max(1,Math.ceil(7-Math.log10((hi-lo)/nx))))),x,bottom+13)
+   }
+   pen.textAlign='center';pen.fillText('Frequência (MHz)',(left+right)/2,h-8);
+   pen.textAlign='right';
+   for(let i=0;i<=ny;i++){
+    const v=min+(max-min)*i/ny,y=Y(v);line(left,y,right,y);pen.fillText(fmt(v,max-min>12?1:2),left-8,y,47)
+   }
+   pen.fillText(series[0].unit||'ROE',left-8,8)
+ }
+ pen.save();pen.beginPath();pen.rect(left-3,top-3,right-left+6,bottom-top+6);pen.clip();
+ for(let s of series){
+  pen.beginPath();pen.strokeStyle=pen.fillStyle=s.color;pen.lineWidth=1.8;pen.setLineDash(s.index>=swatches.length||mode==='gain'&&s.index===3?[6,4]:[]);
+  let prev=null,n=0,last=null;
+  for(let p of s.data){
+   if(!p||(!smith&&(p[0]<lo||p[0]>hi))){prev=null;continue}
+   let x=X(p[0]),y=Y(p[1]);const gap=prev&&s.unit==='°'&&Math.abs(prev[1]-p[1])>180;
+   if(prev&&!gap)pen.lineTo(x,y);else{pen.moveTo(x,y);pen.lineTo(x+.4,y)}
+   n++;prev=last=p
+  }
+  pen.stroke();
+  if(n===1){pen.beginPath();pen.arc(X(last[0]),Y(last[1]),3,0,2*Math.PI);pen.fill()}
+ }
+ pen.restore();overlay()
+}
+function pointText(s,i){
+ const p=s.data[i],r=s.rows[i];
+ if(!p)return '—';
+ if(mode!=='smith')return fmt(p[1])+' '+s.unit;
+ let [a,b]=p,den=(1-a)**2+b*b;
+ return 'Γ '+fmt(a)+(b<0?' − j':' + j')+fmt(Math.abs(b))+(s.z&&den>1e-20?'  ·  '+fmt(s.z*(1-a*a-b*b)/den,2)+(b<0?' − j':' + j')+fmt(s.z*2*Math.abs(b)/den,2)+' Ω':'')
+}
+function indexAt(s,f){
+ let r=nearest(s.rows,f),lo=0,hi=s.rows.length-1;
+ while(lo<hi){let m=(lo+hi)>>1;if(s.rows[m].f<r.f)lo=m+1;else hi=m}
+ return lo
+}
+function overlay(){
+ if(!box)return;
+ let {w,h,X,Y,lo,hi,top,bottom,smith}=box;
+ marker.clearRect(0,0,w,h);put('live','');put('points','');
+ const drawPoint=(t,id)=>{
+   let s=series[t.index];if(!s)return;
+   const i=indexAt(s,t.f),q=s.rows[i],p=s.data[i];if(!p)return;
+   let color=id?'#ffc373':s.color;
+   if(id)tag('points',id+' · '+(s.index+1)+'º traço · '+hz(q.f)+' · '+pointText(s,i));
+   else{
+    tag('live',hz(q.f));
+    for(let a of series){
+     if(smith&&a!==s)continue;
+     let k=indexAt(a,q.f);if(!a.data[k]||a.rows[k].f!==q.f)continue;
+     tag('live',(a.index+1)+' · '+pointText(a,k),a.color)
+    }
+   }
+   if(!smith&&(p[0]<lo||p[0]>hi))return;
+   let x=X(p[0]),y=Y(p[1]);
+   marker.strokeStyle=marker.fillStyle=color;marker.setLineDash([3,4]);
+   if(!smith){marker.beginPath();marker.moveTo(x,top);marker.lineTo(x,bottom);marker.stroke()}
+   marker.setLineDash([]);marker.beginPath();marker.arc(x,y,4,0,2*Math.PI);marker.fill();
+   if(id){marker.font='bold 12px system-ui';marker.fillText(id,x+5,Math.max(14,y-8))}
+ };
+ pins.forEach((t,i)=>drawPoint(t,'M'+(i+1)));
+ if(pins.length===2){
+    const [a,b]=pins,s=series[a.index],t=series[b.index],p=s.data[indexAt(s,a.f)],q=t.data[indexAt(t,b.f)];
+    if(p&&q)tag('points','Δf '+hz(b.f-a.f)+(smith?'':' · Δ '+fmt(q[1]-p[1])+' '+(s.unit==='dBi'?'dB':s.unit)))
+ }
+ if(focus)drawPoint(focus,null);else if(!pins.length)put('live','Passe o cursor sobre o gráfico para ler os valores.');
+}
+function locate(ev){
+ if(!box)return;
+ const r=cursor.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;
+ const {X,Y,left,right,lo,hi,smith}=box;let f=lo+(x-left)*(hi-lo)/(right-left),best=Infinity;
+ focus=null;
+ for(let s of series){
+  let i=smith?0:indexAt(s,f),end=smith?s.data.length:i+1;
+  for(;i<end;i++){
+   const p=s.data[i];if(!p||(!smith&&(p[0]<lo||p[0]>hi)))continue;
+   const d=(x-X(p[0]))**2+(y-Y(p[1]))**2;
+   if(d<best){best=d;focus={index:s.index,f:s.rows[i].f}}
+  }
+ }
+ overlay()
+}
+function pin(){if(focus){if(pins.length===2)pins=[];pins.push({...focus});overlay()}}
+function zoom(factor,k=.5){
+ if(!box||box.smith)return;
+ const [l,h]=bounds(),{lo,hi}=box,t=lo+(hi-lo)*k,span=(hi-lo)*factor;
+ if(span<Math.max(1e-4,(h-l)/1e7))return;
+ const start=Math.max(l,Math.min(h-span,t-span*k));
+ view=span>=h-l?null:[start,start+span];draw()
+}
+
+
+function downloadCSV(){
+ const q=x=>{const v=String(x).replace(/[\r\n]/g,' ');return '"'+(/^[\s]*[=+\-@]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'};
+ let lines=[];
+ if(mode==='gain'){
+   const m=$('model').value;
+   const details=ids.map(id=>files.find(l=>l.id===+$(id).value)).slice(0,m==='known'?1:m==='identical'?2:3);
+   const meta=[m,num($('dist').value),result.sim?'SIMULACAO':'ORIGEM_DECLARADA',...details.map(l=>q(l.name+' '+note(l)))];
+   lines.push('freq_Hz,G_X_dBi,G_A_dBi,G_B_dBi,G_X_refs_identicas_dBi,delta_dB,metodo,distancia_m,origem,'+ids.slice(0,details.length).join(','));
+   for(let r of result.rows)lines.push([r.f,r.x,r.y,r.w,r.two,r.delta,...meta].join(','))
+ }else{
+   lines.push('arquivo,marcas,parametro,freq_Hz,valor,unidade,Re_Gamma,Im_Gamma');
+   for(let s of series){
+     let l=files.find(l=>l.rows===s.rows),prefix=[q(l.name),q(note(l)),s.key==='a'?'S11':'S21'];
+     for(let i=0;i<s.rows.length;i++){let p=s.data[i];if(!p)continue;
+       lines.push([...prefix,s.rows[i].f,mode==='smith'?'':p[1],s.unit||'ROE',mode==='smith'?p[0]:'',mode==='smith'?p[1]:''].join(','))
+     }
+   }
+ }
+ save(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}),'SAGA-'+(mode==='gain'?'ganhos':mode==='trace'?'curvas':'smith')+'-'+Date.now()+'.csv')
+}
+function downloadPNG(){
+ const c=document.createElement('canvas'),ratio=graph.width/box.w,pad=42+17*series.length;
+ c.width=graph.width;c.height=graph.height+Math.ceil((pad+70)*ratio);
+ const p=c.getContext('2d');p.scale(ratio,ratio);p.fillStyle='#091217';p.fillRect(0,0,c.width,c.height);
+ p.font='bold 14px system-ui';p.fillStyle='#e5f1f3';p.fillText('SAGA   /   '+(config|| (mode==='smith'?'Carta de Smith · S11':$('method').selectedOptions[0].textContent)),13,21,box.w-22);
+ p.font='12px system-ui';series.forEach((s,i)=>{p.fillStyle=s.color;const l=files.find(l=>l.rows===s.rows);p.fillText(s.name+(l?'  '+note(l):result.sim?'  SIMULAÇÃO':''),13,43+i*17,box.w-22)});
+ p.drawImage(graph,0,pad,box.w,box.h);let old=focus;focus=null;overlay();p.drawImage(cursor,0,pad,box.w,box.h);
+ p.fillStyle='#ffc373';let y=pad+box.h+16;
+ for(let item of $('points').children){p.fillText(item.textContent,13,y,box.w-22);y+=16}
+ focus=old;overlay();
+ c.toBlob(b=>{if(b)save(b,'SAGA-'+mode+'-'+Date.now()+'.png');else error('Não foi possível gerar a imagem.')},'image/png')
+}
+function start(){
+ const bundled="";
+ if(bundled)$('saveApp').onclick=()=>save(new Blob([Uint8Array.from(atob(bundled),ch=>ch.charCodeAt(0))],{type:'text/html;charset=utf-8'}),'SAGA-Portatil-6.5.html');
+ else $('saveApp').hidden=true;
+ $('open').onclick=()=>$('pick').click();$('pick').onchange=()=>receive($('pick').files);
+ $('clean').onclick=()=>{files.length=0;uid=1;buildList();invalidate()};
+ $('saveSession').onclick=()=>{
+   const blob=new Blob([JSON.stringify(session())],{type:'application/json'});
+   if(blob.size>48*1024*1024){error('Sessão muito grande. Divida os arquivos em dois grupos.');return}
+   save(blob,'SAGA-sessao-'+Date.now()+'.sagaview')
+ };
+ $('out').onclick=downloadCSV;$('png').onclick=downloadPNG;
+ for(let el of tabs)el.onclick=()=>changeTab(el.dataset.mode);
+ for(let k of ['a','b',...fields])$(k).onchange=invalidate;
+ $('dist').oninput=$('ref').oninput=invalidate;
+ $('compute').onclick=calculate;
+ $('fit').onclick=()=>{view=null;draw()};$('minus').onclick=()=>zoom(1.6);$('plus').onclick=()=>zoom(.62);
+ $('reset').onclick=()=>{pins=[];focus=null;overlay()};
+ let eventQueued=false,last;
+ cursor.onpointermove=e=>{last=e;if(!eventQueued){eventQueued=true;requestAnimationFrame(()=>{eventQueued=false;if(last)locate(last)})}};
+ cursor.onpointerleave=()=>{last=null;focus=null;overlay()};
+ cursor.onclick=e=>{locate(e);pin()};
+ cursor.addEventListener('wheel',e=>{
+  if(!box||box.smith||e.ctrlKey)return;e.preventDefault();
+  const k=Math.max(0,Math.min(1,(e.clientX-cursor.getBoundingClientRect().left-box.left)/(box.right-box.left)));
+  zoom(e.deltaY<0 ? .8 : 1.25,k)
+ },{passive:false});
+ cursor.onkeydown=e=>{
+   if(!box)return;
+   if(e.key==='Escape')$('reset').click();
+   if(e.key==='Enter')pin();
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+     e.preventDefault();let s=series[focus?.index||0],step=e.key==='ArrowRight'?1:-1;
+     let i=focus?indexAt(s,focus.f)+step:step>0?0:s.rows.length-1;
+     while(i>=0&&i<s.rows.length&&(!s.data[i]||!box.smith&&(s.rows[i].f<box.lo||s.rows[i].f>box.hi)))i+=step;
+     if(i>=0&&i<s.rows.length){focus={index:s.index,f:s.rows[i].f};overlay()}
+   }
+ };
+ window.addEventListener('dragover',e=>e.preventDefault());
+ window.addEventListener('drop',e=>{e.preventDefault();receive(e.dataTransfer.files)});
+ if(typeof ResizeObserver==='function')new ResizeObserver(draw).observe($('chart'));
+ else window.addEventListener('resize',draw);
+ changeTab('trace')
+}
+start()
+
+</script></body></html>

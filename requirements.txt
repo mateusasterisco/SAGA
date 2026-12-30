@@ -1,0 +1,6 @@
+numpy
+pandas
+matplotlib
+Pillow
+pyserial==3.5
+openpyxl
