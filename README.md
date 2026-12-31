@@ -1,6 +1,20 @@
 # SAGA 15.2 · Sistema de Análise de Ganho de Antenas
 
-O SAGA reúne medições com o LiteVNA, cálculo de ganho, diagramas de radiação e desenho de antenas. O **lote 6.7** inclui vetorização de imagens, operações com malhas e um simulador para duas torres. É possível explorar essas ferramentas sem conectar a bancada.
+O SAGA reúne medições com o LiteVNA, cálculo de ganho, diagramas de radiação e desenho de antenas. O **lote 6.8 em validação** acrescenta configuração visual de sensores e dois motores de passo para ESP32-WROOM clássico. A simulação funciona sem placa.
+
+**[Baixar SAGA 6.8 para Windows x64](https://github.com/mateusasterisco/SAGA/releases/download/v15.2.6.8/SAGA-15.2-Lote-6.8-Windows.zip)** · [Todas as versões](https://github.com/mateusasterisco/SAGA/releases)
+
+Extraia o ZIP e abra o EXE. A bancada ESP32 está em validação e ainda precisa de ensaio físico. Consulte as proteções antes de conectar motores.
+
+## Time Gate experimental
+
+[Salve o painel HTML](portatil/Time-Gate.html) pelo botão Download raw file e abra no navegador. Ele também acompanha o ZIP. O painel é separado do executável. Use os sinais simulados ou carregue S2P de 50 Ω, com fase, passo linear e ponto decimal. Compare duas distâncias e exporte um perfil JSON para Time Gate → Abrir perfil. O maior pico pode conter reflexões. A concordância das duas vias calculadas com referência comum não comprova o ganho absoluto. Para validar, faça uma comparação independente com padrão de ganho conhecido.
+
+[Bibliografia técnica](docs/Bibliografia.bib) · [IEEE 149-2021](https://standards.ieee.org/ieee/149/6667/)
+
+## Configurar o laboratório
+
+Em **Torres → Configurar bancada → Exemplo virtual**, defina o zero e mova A até 90°. Confira B em 0° e exporte os dados após desconectar. Para preparar a placa, consulte o [guia da bancada](docs/BANCADA.md) e o [mapa de pinos e proteções](docs/PERFIL-ESP32.md). Os motores começam desativados. O perfil precisa corresponder à montagem física.
 
 [Como desenhar uma antena](docs/DESENHO.md) · [Simulador e ESP32](docs/ESP32.md) · [Desenvolvimento](docs/DESENVOLVIMENTO.md) · [Histórico](CHANGELOG.md)
 
@@ -8,7 +22,7 @@ O SAGA reúne medições com o LiteVNA, cálculo de ganho, diagramas de radiaç�
 
 | Objetivo | Onde começar |
 | --- | --- |
-| Usar o programa completo no Windows x64 | Em [Actions](https://github.com/mateusasterisco/SAGA/actions/workflows/windows.yml), escolha uma execução concluída com sucesso na `main`. Baixe o pacote Windows em **Artifacts**, extraia o ZIP e abra o EXE. |
+| Usar o lote 6.8 no Windows x64 | Extraia o pacote Windows deste lote e abra o EXE. Para gerar uma cópia local a partir dos fontes, consulte [Desenvolvimento](docs/DESENVOLVIMENTO.md). Confira o número da versão antes de usar pacotes de [Releases](https://github.com/mateusasterisco/SAGA/releases). |
 | Analisar arquivos sem instalar Python | Salve a [edição portátil 6.5](portatil/SAGA-Portatil-6.5.html) e abra o HTML no navegador. Ela funciona localmente e não controla instrumentos. |
 | Alterar o programa | Siga a instalação abaixo. Depois, use **ABRIR SAGA.cmd** na raiz do projeto. |
 

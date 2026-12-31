@@ -1,5 +1,12 @@
 # Histórico do SAGA 15.2
 
+## Lote 6.8 em validação
+
+- O [configurador da bancada](docs/BANCADA.md) salva perfis JSON, verifica conflitos de GPIO e gera firmware para ESP32-WROOM. O usuário pode compilar sem placa e gravar pela USB mediante confirmação.
+- O monitor permite calibrar dois canais, consultar acelerômetros, simular os dois eixos e distinguir amostras físicas e simuladas no CSV.
+- O controle STEP/DIR exige referência manual e quatro fins de curso. Perda de comunicação durante o movimento cancela a referência. Os motores permanecem desligados no perfil inicial.
+- A validação de bancada física ainda está pendente. Confira as [restrições de hardware](docs/PERFIL-ESP32.md).
+
 ## Lote 6.7
 
 - O [editor vetorial](docs/DESENHO.md) converte imagens em formas, gera fractais e permite combinar, recortar e exportar malhas em CSV ou OBJ.
