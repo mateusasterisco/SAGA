@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>SAGA • Onde chega o sinal direto?</title>
+<style>
+:root{color-scheme:light;--ink:#122e43;--mut:#496477;--a:#006c60;--b:#2a579a;--edge:#cddce3}*{box-sizing:border-box}
+body{background:#eef3f6;color:var(--ink);font:15px/1.45 "Segoe UI",sans-serif;margin:0}main{max-width:1290px;padding:18px 26px;margin:auto}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,3vw,31px);letter-spacing:-.7px;margin:2px 0}h2{font-size:18px;letter-spacing:-.25px}
+header{background:#102d42;color:white}header main{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header p{color:#c9d8e5}small,.suave{font-size:13px;color:var(--mut)}.selo{font-size:12px;letter-spacing:2px;color:#88e4d3;font-weight:700}
+.box{background:#fff;padding:17px;border:1px solid var(--edge);border-radius:12px;min-width:0}
+.grid{display:grid;grid-template-columns:318px 1fr;gap:16px;align-items:start}.rows{display:grid;gap:13px;min-width:0}.row,.big{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:auto}
+input,select,button,.btn{font:inherit;border:1px solid #afc5cf;border-radius:6px;background:white;color:var(--ink);padding:8px;width:100%;min-width:0}
+input,select{font-variant-numeric:tabular-nums}button,.btn{background:var(--a);border-color:var(--a);color:white;font-size:14px;font-weight:600;width:auto;cursor:pointer}.light{color:var(--a);background:#eef9f6;border-color:#bad9cf}button:disabled{opacity:.6;cursor:default}button:hover{filter:brightness(.94)}
+label{display:block;font-weight:600;font-size:13px;flex:1}label input,label select{display:block;margin-top:4px;font-weight:400;font-size:15px}
+input[type=range]{width:100%;padding:0;accent-color:var(--a);cursor:pointer}
+.box>*+*,details>*+*{margin-top:10px}
+.notice{font-size:14px;background:#fff4e5;color:#713817;border-left:4px solid #d68630;padding:10px 13px;border-radius:5px;white-space:pre-line}.ok{background:#e7f7f1;color:#14594d;border-color:var(--a)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{padding:10px 14px;background:#f0f5f8;border-radius:7px}.stat:last-child{background:#e2f4ef;color:var(--a)}
+.stat b{font-size:clamp(16px,2vw,24px);letter-spacing:-.3px;display:block;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:222px;cursor:crosshair;touch-action:pan-y}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px}.legend span:before{content:"";display:inline-block;width:17px;height:4px;vertical-align:middle;margin-right:5px;background:var(--color)}
+details summary{font-weight:650;cursor:pointer}#msg{max-width:410px;word-break:break-word}#err{margin:0 0 12px}
+@media(max-width:830px){main{padding:12px}.box{padding:12px}.grid{grid-template-columns:1fr}.stats{gap:4px}.stat{padding:6px}.rows{gap:10px}}
+@media print{.grid{grid-template-columns:29% 1fr}.box,header{break-inside:avoid}header main{color:#102d42}button,.btn,input[type=range]{display:none}canvas{height:174px}body,small,.suave{font-size:11px}}
+</style>
+<header><main><div><div class=selo>SAGA &nbsp; / &nbsp; LABORATÓRIO DE ANTENAS</div><h1>Onde chega o sinal direto?</h1><p>Inspeção de S21 • arquivos locais • demonstrações sintéticas de 3 m</p></div><div><label class=btn for=file>Abrir outro .s2p</label><input type=file id=file accept=".s2p" hidden style="display:none"><p id=msg></p></div></main></header>
+<main><div id=err role=alert class=notice hidden></div>
+<div class=grid><div class=rows>
+<section class=box>
+<h2>1 &nbsp; Escolha o enlace</h2>
+<select aria-label="Enlace" id=pair><option value=0>Simulação 1</option><option value=1 selected>Simulação 2</option><option value=2>Simulação 3</option></select>
+<p id=meta class=suave></p><p class=suave>As três simulações usam eco de intensidade crescente. Para dados próprios, use S2P 1.x de 50 Ω, não filtrado, com fase e passo linear.</p></section>
+<section class=box>
+<h2>2 &nbsp; Confira a geometria</h2>
+<label>Distância direta entre centros (m)<input id=d inputmode=decimal placeholder="não registrada"></label>
+<div class=row><label>Altura A (m)<input id=a inputmode=decimal placeholder="medir"></label><label>Altura B (m)<input id=b inputmode=decimal placeholder="medir"></label></div>
+<p class=suave>Use o mesmo plano refletor para as duas alturas. Teste o piso e, separadamente, o tampo se houver superfície no percurso refletido.</p>
+<label>Atraso residual conjunto (ns)<input id=lag inputmode=decimal placeholder="0 se compensado"></label>
+<p class=suave>Inclua o atraso não compensado de cabos, adaptadores e antenas. Se desconhecido, deixe em branco.</p>
+<div class=row><button class=light id=example>Simular 3 m</button><button class=light id=clear>Limpar</button></div>
+<p id=geom class=suave></p></section>
+<section class=box><h2>3 &nbsp; Teste a janela</h2>
+<div class=row><label>Início (ns)<input id=lo inputmode=decimal></label><label>Fim (ns)<input id=hi inputmode=decimal></label></div>
+<label>Borda cosseno por lado (%)<input id=edge inputmode=decimal value=15></label>
+<div class=row><button id=hist class=light>Janela inicial</button><button id=same class=light>Alternativa • 4 ns</button></div>
+<div class=row><button id=left class=light>− ½/B</button><button id=right class=light>+ ½/B</button></div>
+<button id=down style="width:100%">Salvar perfil JSON para o SAGA</button>
+<p class=suave>Abra a captura original no SAGA e use Time Gate → Abrir perfil. A mesma janela só é comparável com grade, geometria e calibração equivalentes.</p>
+</section></div>
+<div class=rows><section class=box>
+<h2 id=tlabel>Chegadas no tempo</h2><div class=legend><span style="--color:#1f568b">Perfil de entrada</span><span style="--color:#9acdbd">Janela</span><span style="--color:#027764">Direto previsto</span><span style="--color:#ba551b">Eco previsto</span></div>
+<canvas id=time aria-label="Perfil temporal e janela"></canvas>
+<p class=suave id=trackSummary></p><p id=peak class=suave></p><div class=notice id=verdict aria-live=polite></div>
+<p class=suave>Clique no gráfico para mover o centro da janela. A linha do sinal direto é uma previsão geométrica. Um pico pode combinar várias trajetórias.</p>
+</section>
+<section class=box>
+<div class=row><h2>O que a janela mudou?</h2><label style="max-width:145px">Frequência (MHz)<input id=freq inputmode=decimal value=950></label></div>
+<div class=stats><div class=stat><small>Original</small><b id=before></b></div><div class=stat><small>Com janela</small><b id=after></b></div><div class=stat><small>Diferença</small><b id=diff></b></div></div>
+<canvas id=band aria-label="Comparação de S21 antes e depois"></canvas>
+<input id=cursor aria-label="Frequência" type=range min=0 max=4000 value=2000>
+<div class=legend><span style="--color:#1f568b">S21 original</span><span style="--color:#047566">S21 filtrado</span><span id=freal></span></div>
+<p id=sens class=suave></p>
+<p class=suave>Δ em dB = filtrado − original. Redução ou aumento não demonstram melhora de exatidão. O cálculo usa todos os pontos, inclusive os que não aparecem isolados na tela.</p></section>
+<section class=box><h2>Teste de confirmação</h2>
+<p>Com a mesma configuração elétrica, afaste uma antena 30 cm ao longo da linha de visada. Registre outro S21. A chegada direta deve atrasar cerca de 1,00 ns. Compare também os ecos previstos. Um eco pode se deslocar de maneira semelhante.</p>
+<div class=row><label>Variação da distância direta (cm)<input inputmode=decimal id=dr value=30></label><label>Segunda captura (.s2p)<input type=file accept=".s2p" id=second style="font-size:12px"></label></div>
+<div class=row><button class=light id=reset2>Remover segunda captura</button><button class=light id=demo2>Testar com sinal simulado</button></div>
+<p class=suave id=secondName></p><p class=notice id=track></p>
+<p class=suave>O traço violeta é a segunda captura. A linha pontilhada violeta marca onde o pico mais forte da primeira chegaria se seguisse a distância. Compare o formato dos pulsos. O máximo pode trocar de trajetória. Um resultado compatível com a previsão ainda requer controle das reflexões.</p>
+<details><summary>Como saber se a janela é defensável?</summary>
+<p>Confira a resposta de referência e os cabos sem movimentá-los. Observe se o candidato segue a distância com o atraso esperado. Repita a medição na posição inicial, sem alterar a calibração. Um primeiro pico pode ser acoplamento do instrumento.</p>
+<p>Use a mesma regra de janela nos três pares e no giro. Mover o centro para o maior pico de cada ângulo pode esconder nulos. Se uma pequena mudança das bordas alterar o resultado mais que a tolerância definida para o projeto, reporte a sensibilidade e revise a bancada.</p>
+<p>A prévia aplica Kaiser β = 6 e interpola o tempo. O filtro usa o espectro complexo sem Kaiser e o mesmo deslocamento fracionário do SAGA. O painel mostra o início do período, até 100 ns ou o limite da grade. Não substitui um padrão de ganho ou uma validação em câmara.</p></details>
+</section></div></div></main>
+<script>
+"use strict";
+const dataset=[0,1,2].map(k=>({base:[8,12,15],xy:Array.from({length:4001},(_,i)=>{
+const f=(2e8+375000*i)*2*Math.PI*1e-9,t=3/.299792458,echo=Math.sqrt(9+4*1.25**2)/.299792458;
+const a=.016-.002*k,b=.002+.002*k;
+return [a*Math.cos(f*t)+b*Math.cos(f*echo),-a*Math.sin(f*t)-b*Math.sin(f*echo)]})}));
+for(const d of dataset){d.f0=2e8;d.step=375000}
+const $=s=>document.getElementById(s), fmt=(v,n=2)=>Number.isFinite(v)?v.toFixed(n).replace('.',',').replace('-','−'):'—';
+const num=id=>{const s=$(id).value.trim().replace(',','.');return s===''?NaN:Number(s)};
+const val=(id,v)=>$(id).value=String(v).replace('.',',');
+const pi=Math.PI, c=.299792458, ln=z=>20*Math.log10(Math.max(1e-15,z));
+function i0(x){let p=1,s=1;for(let n=1;n<=20;n++){p*=x*x/(4*n*n);s+=p}return s}
+function dft(x,q){
+ let u=1,v=0,a=0,b=0,r=Math.cos(q),s=Math.sin(q);
+ for(let i=0;i<x.length;i++){const z=x[i];a+=z[0]*u-z[1]*v;b+=z[1]*u+z[0]*v;let k=u*r-v*s;v=v*r+u*s;u=k}return [a,b]
+}
+function analyze(d){
+ let N=d.xy.length,T=1e9/d.step,q=T/N,scale=T/(N-1);
+ const weights=d.xy.map((_,i)=>i0(6*Math.sqrt(Math.max(0,1-(2*i/(N-1)-1)**2)))),norm=weights.reduce((a,b)=>a+b);
+ const x=d.xy.map(([r,j],i)=>[r*weights[i]/norm,j*weights[i]/norm]);
+ const step=q/8,max=Math.min(T-step,100,step*8000),prof=[];
+ for(let i=0;i*step<=max;i++)prof.push(ln(Math.hypot(...dft(x,2*pi*i/8/N))));
+ let idx=prof.indexOf(Math.max(...prof)),peak=idx*step;
+ const freqs=d.xy.map((_,i)=>(d.f0+i*d.step)/1e6),raw=d.xy.map(v=>ln(Math.hypot(...v)));
+ return {N,T,q,scale,prof,stepT:step,max,idx,raw,freqs,...d,peak}
+}
+function gate(d,lo,hi,beta){
+ const N=d.N,C=(hi+lo)/2,W=hi-lo;
+ if(!(lo>=0&&W>0&&hi<=d.max+1e-8&&beta>=0&&beta<=.5))throw Error('Revise a janela. Use limites crescentes entre 0 e '+fmt(d.max)+' ns e borda de 0 a 50%.');
+ const a=C/d.q, k=Math.floor(a), frac=a-(a-k===.5?k+k%2:Math.round(a)),terms=[];
+ for(let n=Math.floor(lo/d.q-frac)-1;n<=Math.ceil(hi/d.q-frac)+1;n++){
+  let t=(n+frac)*d.q,m=W/2-Math.abs(t-C);
+  if(m < -1e-11)continue;
+  let w=beta?Math.sin(pi/2*Math.min(1,Math.max(0,m/(W*beta))))**2:1;
+  if(w<1e-12)continue;
+  let z=dft(d.xy,2*pi*(n+frac)/N);
+  terms.push([z[0]*w/N,z[1]*w/N,-2*pi*(n+frac)/N]);
+ }
+ if(!terms.length)throw Error('A janela não contém pontos temporais. Amplie a largura.');
+ return i=>{let r=0,s=0;for(let [x,y,a] of terms){let cs=Math.cos(i*a),sn=Math.sin(i*a);r+=x*cs-y*sn;s+=x*sn+y*cs}return ln(Math.hypot(r,s))}
+}
+
+function readS2P(text,name){
+ if(/gate_saga\s*=|Time\s*Gate\s*S21|^\s*\[/im.test(text))throw Error('Use o original Touchstone 1.x, sem gate anterior.');
+ let meta='',v=[];
+ for(let line of text.replace(/^\uFEFF/,'').split(/\r?\n/)){
+  let q=line.split('!')[0].trim();if(!q)continue;
+  if(q.startsWith('#')){if(meta||v.length)throw Error('Cabeçalho duplicado ou fora de ordem.');meta=q;continue}
+  for(let s of q.split(/\s+/)){if(!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(s)||!Number.isFinite(+s))throw Error('Use números finitos com ponto decimal.');v.push(+s)}
+  if(v.length>90009)throw Error('O painel aceita até 10.001 pontos.');
+ }
+ let m=meta.match(/^#\s*(GHz|MHz|kHz|Hz)\s+S\s+(RI|MA|DB)\s+R\s+50(?:\.0*)?\s*$/i);
+ if(!m||v.length%9||v.length<51*9)throw Error('Esperado S2P de 50 Ω com cabeçalho, 51 a 10.001 frequências e nove valores por ponto.');
+ let u={ghz:1e9,mhz:1e6,khz:1e3,hz:1}[m[1].toLowerCase()],kind=m[2].toUpperCase();
+ let f0=v[0]*u,N=v.length/9,step=(v[v.length-9]*u-f0)/(N-1),xy=[];
+ if(f0<0||!(step>0)||f0+(N-1)*step>10e9||step*(N-1)<1e7)throw Error('Requer grade linear crescente até 10 GHz com banda de pelo menos 10 MHz.');
+ for(let i=0;i<v.length;i+=9){
+  if(Math.abs(v[i]*u-f0-step*i/9)>Math.max(.01,step*1e-7))throw Error('O passo de frequência não é uniforme.');
+  let a=v[i+3],b=v[i+4];
+  if(kind!=='RI'){const k=kind==='DB'?10**(a/20):a;if(k<0)throw Error('Magnitude linear negativa.');a=k*Math.cos(b*pi/180);b=k*Math.sin(b*pi/180)}
+  if(!(Math.hypot(a,b)<1e5))throw Error('S21 fora do intervalo numérico de trabalho.');
+  xy.push([a,b])
+ }
+ if(!xy.some(([a,b])=>a||b))throw Error('S21 é nulo em toda a varredura.');
+ return {f0,step,xy,name}
+}
+let twin=null;
+let d,after,sel,scaleTime,scaleFreq,windowObj,example=false;
+function chart(id,xmin,xmax,series,bottom,top,lines,area){
+ const canvas=$(id),g=canvas.getContext('2d'),width=canvas.clientWidth||670,height=canvas.clientHeight||222,ratio=window.devicePixelRatio||1;
+ canvas.width=width*ratio;canvas.height=height*ratio;g.scale(ratio,ratio);
+ const left=47,right=width-13,y0=16,end=height-32,step=width<530?4:6;
+ const X=x=>left+(x-xmin)/(xmax-xmin)*(right-left),Y=y=>end-(y-bottom)/(top-bottom)*(end-y0);
+ const draw=(x,y,a,b,col,dash=[])=>{g.setLineDash(dash);g.strokeStyle=col;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke();g.setLineDash([])};
+ g.font='12px Segoe UI, sans-serif';g.fillStyle='#485e70';g.textBaseline='middle';
+ for(let j=0;j<=4;j++){let y=bottom+(top-bottom)*j/4;g.textAlign='right';g.fillText(fmt(y,0),left-6,Y(y));draw(left,Y(y),right,Y(y),'#dbe5eb')}
+ for(let j=0;j<=step;j++){let x=xmin+(xmax-xmin)*j/step;g.textAlign=j===step?'right':'center';g.fillText(fmt(x,xmax-xmin<15?1:0),X(x),end+12);draw(X(x),y0,X(x),end,'#e5ebef')}
+ g.textAlign='center';g.font='11px Segoe UI, sans-serif';g.fillText(id==='time'?'Tempo (ns)':'Frequência (MHz)',(left+right)/2,height-5);g.fillText('dB',18,8);
+ g.save();g.beginPath();g.rect(left,y0,right-left,end-y0);g.clip();
+ if(area){let [lo,hi,b]=area;g.fillStyle='#d7f0e8';g.fillRect(X(lo),y0,X(hi)-X(lo),end-y0);g.strokeStyle='#63ad99';g.beginPath();for(let j=0;j<=100;j++){const t=j/100,wt=b?Math.sin(.5*pi*Math.min(1,t/b,(1-t)/b))**2:1;let x=X(lo+(hi-lo)*t),y=end-(end-y0)*wt;g.lineTo(x,y)}g.stroke()}
+ for(let [f,y,col] of series){g.beginPath();g.lineWidth=1.6;g.strokeStyle=col;for(let i=0;i<y.length;i++){let x=f(i);if(i===0)g.moveTo(X(x),Y(y[i]));else g.lineTo(X(x),Y(y[i]))}g.stroke()}
+ for(let [x,color] of lines)if(Number.isFinite(x)){g.lineWidth=2;draw(X(x),y0,X(x),end,color,[6,4])}
+ g.restore();
+ return x=>xmin+Math.max(0,Math.min(1,(x-left)/(right-left)))*(xmax-xmin)
+}
+function showFreq(i){
+ if(!after||!windowObj)return;
+ i=Math.max(0,Math.min(d.N-1,i));sel=i;
+ $('cursor').value=i;
+ let delta=after[i]-d.raw[i];
+ $('before').textContent=fmt(d.raw[i])+' dB';$('after').textContent=fmt(after[i])+' dB';$('diff').textContent=(delta>0?'+':'')+fmt(delta)+' dB';
+ $('freal').textContent='Ponto '+fmt(d.freqs[i],3)+' MHz';
+ let all=d.raw.concat(after),high=5*Math.ceil(Math.max(...all)/5)+5,low=Math.max(high-110,5*Math.floor(Math.min(...all)/5)-5);
+ scaleFreq=chart('band',d.freqs[0],d.freqs[d.N-1],[[j=>d.freqs[j],d.raw,'#1f568b'],[j=>d.freqs[j],after,'#047566']],low,high,[[d.freqs[i],'#3c4653']]);
+ let w=windowObj,s=[];
+ for(let off of [-.5*d.scale,0,.5*d.scale]){
+  try{s.push(gate(d,w.inicio_ns+off,w.fim_ns+off,w.borda)(i))}catch{}
+ }
+ $('sens').textContent=s.length===3?'Se o centro mudar ±'+fmt(d.scale/2,3)+' ns, mantendo a largura, a amplitude filtrada nos três testes varia de '+fmt(Math.min(...s))+' a '+fmt(Math.max(...s))+' dB. Amplitude da variação = '+fmt(Math.max(...s)-Math.min(...s))+' dB.':'Centro próximo da borda do intervalo. Sem comparação de deslocamentos.';
+}
+function chooseFreq(i){val('freq',Number(d.freqs[i].toFixed(7)));showFreq(i)}
+function geometry(){
+ const L=num('d'),A=num('a'),B=num('b'),lag=num('lag');
+ const known=L>0&&Number.isFinite(L)&&Number.isFinite(lag),plane=A>0&&B>0&&Math.abs(A-B)<=L;
+ const direct=known?L/c+lag:NaN,echo=known&&plane?Math.sqrt(L*L+4*A*B)/c+lag:NaN;
+ const delta=L>0&&plane?(Math.sqrt(L*L+4*A*B)-L)/c:NaN;
+ let lines=[];
+ if(example)lines.push('SIMULAÇÃO da geometria, sobre o traço exibido. Não é a distância registrada.');
+ if(known)lines.push('Direto previsto em '+fmt(direct,3)+' ns.');
+ if(Number.isFinite(delta))lines.push('Atraso do eco em relação ao direto = '+fmt(delta,3)+' ns.');
+ if(Number.isFinite(echo))lines.push('Eco previsto em '+fmt(echo,3)+' ns.');
+ if(!known)lines.push('Sem distância e atraso residual, não se conhece a posição do sinal direto.');
+ if(!plane&&($('a').value||$('b').value))lines.push('Confira alturas positivas e a separação entre os centros.');
+ $('geom').textContent=lines.join(' ');
+ return {direct,echo,delta}
+}
+function update(){
+ let lo=num('lo'),hi=num('hi'),beta=num('edge')/100;
+ $('err').hidden=true;$('down').disabled=true;windowObj=null;
+ try{
+  let fn=gate(d,lo,hi,beta),f=num('freq');
+  if(!(f>=d.freqs[0]&&f<=d.freqs[d.N-1]))throw Error('Use uma frequência dentro da varredura.');
+  after=d.raw.map((_,i)=>fn(i));
+  const {direct,echo,delta}=geometry();
+  let p=d.prof[d.idx], obs=[];
+  let valid=Number.isFinite(direct)&&direct>=0&&direct<=d.max;
+  if(!valid)obs.push('Percurso direto não identificado. O maior pico é uma hipótese.');
+  else{
+   let dif=d.peak-direct;
+   obs.push('Pico máximo menos previsão = '+fmt(dif,3)+' ns.');
+   if(direct<lo+beta*(hi-lo)||direct>hi-beta*(hi-lo))obs.push('A parte plana da janela não cobre a chegada prevista.');
+   if(Math.abs(dif)>d.scale)obs.push('O pico máximo se afasta da previsão em mais de 1/B. Verifique o atraso residual e os ecos.');
+   if(Number.isFinite(echo)&&echo>=lo&&echo<=hi)obs.push('O eco previsto está dentro da janela.');
+   if(!Number.isFinite(echo))obs.push('Preencha as alturas para estimar o eco.');
+  }
+  if(delta<1.955*d.scale)obs.push('Possível sobreposição. O intervalo entre direto e eco é menor que a largura aproximada do impulso ideal de exibição.');
+  if(!obs.length||obs.length===1&&valid)obs.push('Candidato coerente com a geometria. Confirme com uma segunda distância e examine outros refletores.');
+  $('verdict').textContent=obs.join(' ');$('verdict').className='notice'+(valid&&obs.length===2&&obs[1].startsWith('Candidato')?' ok':'');
+  const series=[[i=>i*d.stepT,d.prof,'#1f568b']], lines=[[direct,'#027764'],[echo,'#ba551b']];
+  let dx=num('dr')/100, delay=dx/c, newPeak=d.peak+delay, text='';
+  let more=0;
+  if(!Number.isFinite(dx))text='Informe a diferença entre as distâncias medidas em linha reta.';
+  else {
+   text='Deslocamento previsto = '+fmt(delay,3)+' ns. ';
+   if(newPeak<0||newPeak>d.max)text+='Previsão fora do intervalo temporal mostrado. ';
+   if(twin){
+    const change=twin.peak-d.peak;
+    text+='Máximos no intervalo de prévia em '+fmt(d.peak,3)+' e '+fmt(twin.peak,3)+' ns. Deslocamento observado = '+fmt(change,3)+' ns. Diferença para a previsão = '+fmt(change-delay,3)+' ns. ';
+    if(twin.sim) text='SIMULAÇÃO • Atrasei uma cópia do traço inteiro, incluindo os ecos, para demonstrar a leitura. '+text;
+    if(Math.abs(change-delay)>d.scale)text+='O desvio supera 1/B. Verifique se os picos pertencem à mesma trajetória.';
+    more=Math.max(twin.peak+4,newPeak+4);lines.push([newPeak,'#8149ac'])
+   }else text+='Escolha a segunda captura do mesmo par de antenas ou use o teste simulado.';
+  }
+  if(twin){series.push([i=>i*twin.stepT,twin.prof,'#8149ac']);p=Math.max(p,twin.prof[twin.idx]);more=Math.max(more,twin.peak+4)}
+  $('track').textContent=text;$('trackSummary').textContent=twin?(twin.sim?'Violeta • simulação de deslocamento. ':'Violeta • segunda captura. ')+ 'Confira os deslocamentos no teste de confirmação.':'';
+  const end=Math.min(d.max,Math.max(Math.min(32,d.max),hi+4,valid?direct+3:0,Number.isFinite(echo)?echo+2:0,d.peak+4,more));
+  scaleTime=chart('time',0,end,series,Math.floor(p/5)*5-50,Math.ceil(p/5)*5+5,lines,[lo,hi,beta]);
+  $('peak').textContent='Maior pico nos primeiros '+fmt(d.max,1)+' ns em '+fmt(d.peak,3)+' ns. Largura do gate '+fmt(hi-lo,3)+' ns. Os níveis no tempo representam a envoltória.';
+  windowObj={canal:'S21',inicio_ns:lo,fim_ns:hi,borda:beta,rejeitar:false,f0_hz:d.f0,f1_hz:d.f0+d.step*(d.N-1),pontos:d.N};
+  $('down').disabled=false;showFreq(Math.round((f-d.freqs[0])*1e6/d.step))
+ }catch(e){$('err').textContent=e.message+' Os gráficos permanecem na última configuração válida.';$('err').hidden=false;$('verdict').className='notice';$('verdict').textContent='Revise os campos. Gráficos anteriores, sem atualização.'}
+}
+function bounds(lo,hi,beta){val('lo',+lo.toFixed(8));val('hi',+hi.toFixed(8));val('edge',beta);update()}
+function setPair(){
+ twin=null; $("second").value=""; $("secondName").textContent="";
+ let k=+$('pair').value;
+ d=analyze(dataset[k]);$('cursor').max=d.N-1;
+ $('meta').textContent=d.N+' pontos • '+fmt(d.freqs[0],2)+' a '+fmt(d.freqs[d.N-1],2)+' MHz. Escala 1/B = '+fmt(d.scale,3)+' ns. Período = '+fmt(d.T,2)+' ns.';
+ $('hist').disabled=$('same').disabled=k===3;
+ if(k===3||num('freq')<d.freqs[0]||num('freq')>d.freqs[d.N-1]||!Number.isFinite(num('freq')))val('freq',d.freqs[Math.floor(d.N/2)]);
+ if(k<3)bounds(...d.base);else bounds(Math.max(0,d.peak-3*d.scale),Math.min(d.max,d.peak+3*d.scale),15);
+}
+function move(m){let h=(num('hi')-num('lo'))/2;bounds(m-h,m+h,num('edge'))}
+for(let id of ['lo','hi','edge','freq','lag','d','a','b'])$(id).addEventListener('change',()=>{if(['lag','d','a','b'].includes(id))example=false;update()});
+$('example').onclick=()=>{example=true;['d','a','b','lag'].forEach((id,i)=>val(id,[3,1.25,1.25,0][i]));update()};
+$('clear').onclick=()=>{example=false;for(let id of ['d','a','b','lag'])val(id,'');update()};
+$('pair').onchange=setPair;$('hist').onclick=()=>bounds(...d.base);$('same').onclick=()=>bounds(8.5,12.5,15);
+$('left').onclick=()=>move((num('hi')+num('lo')-d.scale)/2);$('right').onclick=()=>move((num('hi')+num('lo')+d.scale)/2);
+$('cursor').oninput=()=>chooseFreq(+$('cursor').value);
+$('time').onclick=e=>move(scaleTime(e.offsetX));
+$('band').onclick=e=>chooseFreq(Math.max(0,Math.min(d.N-1,Math.round((scaleFreq(e.offsetX)-d.freqs[0])*1e6/d.step))));
+$('down').onclick=()=>{
+ if(!windowObj)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify({tipo:'SAGA-TimeGate-1',janela:windowObj},null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.download='SAGA-gate-exploratorio-S21.json';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+};
+$('file').onchange=async()=>{
+ try{
+ const f=$('file').files[0];if(!f)return;if(f.size>8e6)throw Error('Arquivo maior que 8 MB.');
+ dataset[3]=readS2P(await f.text(),f.name);if($('pair').options.length===3)$('pair').add(new Option('Arquivo local','3'));$('pair').options[3].textContent=f.name;$('pair').value='3';$('msg').textContent='Abrindo localmente • '+f.name;example=false;for(let id of ['d','a','b','lag'])val(id,'');setPair()
+ }catch(e){$('msg').textContent='Arquivo não carregado. '+e.message+' Dados anteriores mantidos.'}
+};
+function addSecond(data){
+ if(data.xy.length!==d.N||Math.abs(data.f0-d.f0)>.01||Math.abs(data.step-d.step)>.01/d.N)throw Error('Use dois arquivos com as mesmas frequências.');
+ twin=analyze(data);$('secondName').textContent=data.name;update()
+}
+$('second').onchange=async()=>{
+ const f=$('second').files[0];if(!f)return;
+ try{if(f.size>8e6)throw Error('Arquivo maior que 8 MB.');addSecond(readS2P(await f.text(),f.name))}
+ catch(e){twin=null;$('secondName').textContent='Segunda captura rejeitada. '+e.message;update()}
+};
+$('reset2').onclick=()=>{twin=null;$('second').value='';$('secondName').textContent='';update()};
+$('demo2').onclick=()=>{
+ const delay=num('dr')/100/c;
+ if(!Number.isFinite(delay)||d.peak+delay<0||d.peak+delay>d.max){$('reset2').onclick();$('secondName').textContent='Escolha um deslocamento que caiba na prévia temporal.';return}
+ $('second').value='';
+ const xy=d.xy.map(([r,j],i)=>{const a=-2*pi*(d.f0+i*d.step)*delay*1e-9;return [r*Math.cos(a)-j*Math.sin(a),r*Math.sin(a)+j*Math.cos(a)]});
+ addSecond({xy,f0:d.f0,step:d.step,sim:true,name:'Demonstração calculada • sem segunda medição real'})
+};
+$('dr').onchange=()=>{if(twin&&twin.sim)$('demo2').onclick();else update()};
+window.addEventListener('resize',update);
+setPair()
+</script></html>
