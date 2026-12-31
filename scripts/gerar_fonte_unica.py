@@ -4,7 +4,7 @@ import sys
 from zipfile import ZipFile, ZIP_DEFLATED
 
 origem = Path(__file__).resolve().parents[1]
-topo = '''# SAGA 15.2   |   Lote 6.7   |   Edição Python em um só arquivo
+topo = '''# SAGA 15.2   |   Lote 6.8   |   Edição Python em um só arquivo
 # Requer Python 3.10+ com Tk e os pacotes de requirements.txt.
 # Cada seção contém o código de um módulo. Use Ctrl+F para ir ao nome.
 # Os módulos são carregados na memória conforme o programa solicita.
@@ -77,15 +77,15 @@ def montar(pasta):
     if any(pasta.iterdir()):
         raise FileExistsError("Escolha uma pasta nova ou vazia para os arquivos de saída.")
     arquivos_base = arquivos(pasta)
-    chave = "SAGA-15.2-6.7"
+    chave = "SAGA-15.2-6.8"
     with ZipFile(pasta/(chave+"-Projeto.zip"),"x",ZIP_DEFLATED) as z:
         for p in arquivos_base:
-            z.write(p,"SAGA-6.7/"+p.relative_to(origem).as_posix())
+            z.write(p,"SAGA-6.8/"+p.relative_to(origem).as_posix())
     for formato in ("py", "txt"):
         programa = formato=="py"
         lista = [p for p in arquivos_base if not programa or p.parent == origem/"desktop" and p.suffix==".py" and
                  (p.name.startswith("saga") or p.stem in {"escolher_python","iniciar_saga","conferir_inicio"})]
-        intro = topo if programa else ("SAGA 15.2   |   LOTE 6.7   |   PROJETO COMPLETO\n"
+        intro = topo if programa else ("SAGA 15.2   |   LOTE 6.8   |   PROJETO COMPLETO\n"
                 "Índice por arquivo. Busque a marca [001] ou o nome para localizar cada seção.\n"
                 "Inclui módulos, firmware, testes, ferramentas, documentação e edição portátil.\n")
         intro += "\n# ÍNDICE    •    ARQUIVO" + " "*46 + "LINHA\n"
