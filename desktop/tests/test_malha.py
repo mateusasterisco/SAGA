@@ -229,6 +229,7 @@ class OficinaTk(TestCase):
                  patch("saga_oficina.filedialog.asksaveasfilename",return_value=str(destino)), \
                  patch("saga_oficina.subprocess.Popen") as abrir:
                 inkscape(self.e)
-                self.assertEqual(abrir.call_args.args[0],[str(app),str(destino)])
+                # O Windows pode abreviar a pasta temporária com um nome 8.3.
+                self.assertEqual(abrir.call_args.args[0],[str(app),str(destino.resolve())])
                 self.assertTrue(destino.exists())
                 self.assertIsNone(self.e.path)
