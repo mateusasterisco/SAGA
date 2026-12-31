@@ -44,9 +44,15 @@ class PainelFirmware(ttk.Frame):
         self.dono = dono
         self.agenda = AgendaTk(self)
         self.ocupado = False
+        self.bancada = None
+        self._perfil_anterior = None
         self.comp = None
         self.opcoes = {}
         self.sim = fw.Simulador()
+        abertura = faixa(self)
+        botao(abertura, "Configurar bancada", self.abrir_bancada, "BotaoAcento.TButton")
+        ttk.Label(abertura, text="Motores A e B, sensores, calibração e firmware do ESP32",
+                  foreground=APOIO).pack(side="left")
         self.paginas = ttk.Notebook(self, style="VNA.TNotebook")
         self.paginas.pack(fill="x")
         treino, gravar, guia = [ttk.Frame(self.paginas, padding=(12,8)) for _ in range(3)]
@@ -56,6 +62,49 @@ class PainelFirmware(ttk.Frame):
         self._treino(treino)
         self._usb(gravar)
         self._guia(guia)
+
+    @property
+    def perfil_validado(self):
+        return self.bancada.perfil_validado if self.bancada else self._perfil_anterior
+
+    @property
+    def programando(self):
+        return self.ocupado or bool(self.bancada and self.bancada.compilando)
+
+    def abrir_bancada(self):
+        if self.bancada:
+            janela = self.bancada.winfo_toplevel()
+            janela.deiconify()
+            janela.lift()
+            janela.focus_set()
+            return self.bancada
+        if self.ocupado:
+            messagebox.showinfo("ESP32", "Aguarde o Arduino CLI terminar.", parent=self)
+            return
+        from saga_bancada_ui import PainelBancada
+        janela = tk.Toplevel(self)
+        janela.title("Configurar bancada | SAGA 15.2 • ESP32")
+        largura = min(1060, max(620, janela.winfo_screenwidth()-54))
+        altura = min(680, max(450, janela.winfo_screenheight()-112))
+        janela.geometry(f"{largura}x{altura}")
+        janela.minsize(min(760, largura), min(540, altura))
+        try:
+            self.bancada = PainelBancada(janela, self.dono)
+            self.bancada.pack(fill="both", expand=True)
+        except Exception:
+            janela.destroy()
+            self.bancada = None
+            raise
+        self._perfil_anterior = None
+        janela.protocol("WM_DELETE_WINDOW", self.fechar_bancada)
+        return self.bancada
+
+    def fechar_bancada(self):
+        painel = self.bancada
+        if painel and painel.fechar() is not False:
+            self._perfil_anterior = painel.perfil_validado
+            self.bancada = None
+            painel.winfo_toplevel().destroy()
 
     def _treino(self, p):
         linha(p, "TREINO LOCAL    /    Sem placa, sem USB e sem movimento físico", VERDE,
@@ -226,6 +275,8 @@ class PainelFirmware(ttk.Frame):
 
     def _permitir(self):
         t=self.dono
+        if getattr(self, "bancada", None) or getattr(t.vna, "_firmware_ocupado", False):
+            raise ValueError("Encerre a configuração da bancada antes de usar o diagnóstico.")
         if self.ocupado or t.inicio or t.varredura.ativa or t.varredura.giro or t.varredura.zero_pendente:
             raise ValueError("Aguarde a conclusão da operação da torre.")
         if not t.vna.livre() or t.vna._esta_conectado() or t.porta or t.demo:
@@ -266,6 +317,7 @@ class PainelFirmware(ttk.Frame):
                 return
             self._permitir()
             self.comp.gravar(alvo,confirmado=True)
+            self._perfil_anterior = None
             self._aguardar("Gravando em "+alvo.porta+". Aguarde a conclusão sem desconectar a placa.")
         except (OSError,ValueError) as erro:
             self._log(str(erro))
@@ -309,5 +361,6 @@ class PainelFirmware(ttk.Frame):
             botao(a,nome,lambda u=url:webbrowser.open(u))
 
     def fechar(self):
+        self.fechar_bancada()
         self.agenda.fechar()
         self._limpar()

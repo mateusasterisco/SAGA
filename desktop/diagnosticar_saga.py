@@ -28,7 +28,7 @@ def main():
     with pasta_log("diagnostico-SAGA-", pasta) as log:
         print("Relatório", log.name, flush=True)
         try:
-            log.write("SAGA 15.2 · 6.7\nPython " + sys.version + "\n")
+            log.write("SAGA 15.2 · 6.8\nPython " + sys.version + "\n")
             for dep in ("numpy","pandas","Pillow","matplotlib","openpyxl","pyserial","shapely","vtracer","pyinstaller"):
                 try:
                     versao = metadata.version(dep)

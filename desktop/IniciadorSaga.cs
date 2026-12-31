@@ -10,7 +10,7 @@ internal static class IniciadorSaga
 {
     private const string Interpretador = @"__PYTHON_LOCAL__";
     private const string Janela = @"__PYTHON_JANELA__";
-    private const string Pacote = "SAGA-15.2-Lote-6.7.pyz";
+    private const string Pacote = "SAGA-15.2-Lote-6.8.pyz";
 
     [STAThread]
     private static int Main(string[] args)

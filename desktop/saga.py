@@ -3497,7 +3497,7 @@ def aba_sobre(container):
 # =========================================================
 def main():
     raiz = tk.Tk()
-    raiz.title("SAGA 15.2   ·   Lote 6.7   ·   Sistema de Análise de Ganho de Antenas")
+    raiz.title("SAGA 15.2   ·   Lote 6.8   ·   Sistema de Análise de Ganho de Antenas")
     try:
         raiz.geometry(f"{min(1330, raiz.winfo_screenwidth()-34)}x{min(940, raiz.winfo_screenheight()-86)}")
     except Exception:
@@ -3555,7 +3555,7 @@ def main():
     def encerrar():
         if agenda_janela.fechada or agenda_janela.pendente("fechar"):
             return
-        if torre.firmware.ocupado:
+        if torre.firmware.programando:
             from tkinter import messagebox
             messagebox.showinfo("ESP32", "Aguarde o Arduino CLI terminar antes de fechar o SAGA.", parent=raiz)
             return

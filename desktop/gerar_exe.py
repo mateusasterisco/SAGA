@@ -1,4 +1,4 @@
-"""Gera um executável Windows do lote 6.7 numa pasta independente. Não instala dependências."""
+"""Gera um executável Windows do lote 6.8 numa pasta independente. Não instala dependências."""
 from importlib.util import find_spec
 from pathlib import Path
 import re
@@ -25,10 +25,13 @@ def distribuir(exe, offline):
     from zipfile import ZipFile, ZIP_STORED
     destino = exe.with_name(exe.stem + "-Windows.zip")
     auxiliar = destino.with_suffix(".parcial")
-    guia = ("SAGA 15.2 · Lote 6.7\r\n"
+    guia = ("SAGA 15.2 · Lote 6.8\r\n"
             "Extraia a pasta antes de usar. Abra " + exe.name + " com dois cliques.\r\n"
             "No aplicativo, F1 abre a ajuda e Ctrl+K localiza um comando.\r\n"
             "Use LiteVNA > Abrir arquivo para analisar uma medição salva.\r\n"
+            "Abra Torres > Configurar bancada > Exemplo virtual para praticar sem USB.\r\n"
+            "Para gravar, instale o Arduino CLI e o pacote esp32:esp32. Confira o modelo e a fiação.\r\n"
+            "Motores precisam de drivers, quatro fins de curso e parada de emergência física.\r\n"
             "Trabalhe em uma pasta nova e preserve os dados originais.\r\n"
             + ("Edição offline. Hardware indisponível.\r\n" if offline else
                "Drivers e hardware devem ser conferidos na bancada antes de uma coleta.\r\n"))
@@ -37,6 +40,10 @@ def distribuir(exe, offline):
             arq.write(exe, exe.name)
             arq.write(exe.parent / "SHA256.txt", "SHA256.txt")
             arq.writestr("LEIA.txt", guia.encode("utf-8-sig"))
+            for guia_md in ("BANCADA.md", "PERFIL-ESP32.md", "ESP32.md"):
+                doc = Path(__file__).resolve().parent.parent / "docs" / guia_md
+                if doc.is_file():
+                    arq.write(doc, guia_md)
         with ZipFile(auxiliar) as arq:
             if arq.testzip() is not None:
                 raise RuntimeError("Erro na leitura da distribuição.")
@@ -78,7 +85,7 @@ def main():
         if "SAGA_INICIO_OK" not in saida:
             raise SystemExit("O teste de abertura dos fontes não terminou.")
     print("Início offline dos fontes conferido. Gerando EXE, aguarde...", flush=True)
-    nome = "SAGA-15.2-Lote-6.7" + ("-offline" if aviso else "")
+    nome = "SAGA-15.2-Lote-6.8" + ("-offline" if aviso else "")
     cmd = [sys.executable, "-B", "-m", "PyInstaller", "--onefile", "--windowed", "--noupx",
            "--icon", str(criar_icone(pasta)), "--distpath", str(pasta), "--workpath", str(pasta / "build"), "--specpath", str(pasta),
            "--paths", str(origem), "--name", nome, "--hidden-import", "matplotlib.backends.backend_tkagg",

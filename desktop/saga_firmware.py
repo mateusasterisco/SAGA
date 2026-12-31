@@ -1,4 +1,4 @@
-"""Ferramentas para o diagnóstico USB do ESP32. Não há saídas para os motores."""
+"""Compilação e gravação supervisionada. O padrão é o diagnóstico passivo."""
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -34,12 +34,14 @@ void loop() {
 }
 """.lstrip()
 
-def exportar(destino):
+def exportar(destino, fonte=FONTE):
+    if not isinstance(fonte, str) or not fonte.strip():
+        raise ValueError("O programa da placa está vazio.")
     pasta = Path(destino) / NOME
     pasta.mkdir(exist_ok=True)
     arq = pasta / (NOME + ".ino")
     with arq.open("xb") as saida:
-        saida.write(FONTE.encode("utf-8"))
+        saida.write(fonte.encode("utf-8"))
     return arq
 
 
@@ -90,14 +92,15 @@ def validar_porta(alvo, atuais):
 
 class Compilacao:
     """O Tk consulta poll(). Nenhuma tarefa de fundo possui widgets ou objetos Tcl."""
-    def __init__(self, cli):
+    def __init__(self, cli, fonte=FONTE):
         p = Path(cli)
         if not p.is_absolute() or not p.is_file() or p.name.lower() not in ("arduino-cli.exe", "arduino-cli"):
             raise ValueError("Localize o Arduino CLI. Para treinar, abra a aba Simulador, sem instalar nada.")
         self.cli = p
         self.temp = tempfile.TemporaryDirectory(prefix="saga66-", ignore_cleanup_errors=True)
         self.raiz = Path(self.temp.name)
-        self.ino = exportar(self.raiz)
+        self.ino = exportar(self.raiz, fonte)
+        self._fonte = fonte.encode("utf-8")
         self.build = self.raiz / "build"
         self.registro = self.raiz / "saida.log"
         self.processo = None
@@ -105,6 +108,7 @@ class Compilacao:
         self.acao = None
 
     def _selo(self):
+        self._validar_fonte()
         arquivos = sorted(self.build.glob("*.bin"))
         if not (self.build / "SAGA_USB.ino.bin").is_file() or not arquivos:
             raise ValueError("A compilação não produziu o binário esperado.")
@@ -131,9 +135,15 @@ class Compilacao:
             if congelado:
                 dll(sys._MEIPASS)
 
+    def _validar_fonte(self):
+        if self.ino.read_bytes() != self._fonte:
+            raise ValueError("O programa da placa mudou. Gere e verifique o perfil novamente.")
+
     def verificar(self):
         self.selo = None
-        self._iniciar("compile", [])
+        self._validar_fonte()
+        # Limitar a concorrência deixa recursos para a interface no PC do laboratório.
+        self._iniciar("compile", ["--jobs", "3", "--verbose"])
 
     def gravar(self, alvo, *, confirmado=False):
         if confirmado is not True:

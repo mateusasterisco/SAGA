@@ -34,7 +34,7 @@ def verificar(janela=False):
                 titulo = root.title()
                 if not root.winfo_viewable() or min(root.winfo_width(), root.winfo_height()) < 100:
                     raise RuntimeError("O Windows não exibiu a janela principal.")
-                if "SAGA 15.2" not in titulo or "Lote 6.7" not in titulo:
+                if "SAGA 15.2" not in titulo or "Lote 6.8" not in titulo:
                     raise RuntimeError("Título inesperado na abertura.")
                 print("Janela visível", titulo, root.geometry(), flush=True)
             b = root.bancada
@@ -63,6 +63,17 @@ def verificar(janela=False):
             if not painel.gravar.instate(["disabled"]) or painel.sim.em_curso:
                 raise RuntimeError("Estado inicial incorreto no painel ESP32.")
             print("SAGA_ESP32_OK · treino 90 graus · 400 pulsos · sem USB",flush=True)
+            bancada = painel.abrir_bancada()
+            bancada.conectar(exemplo=True)
+            root.update()
+            if not bancada.sessao or not bancada.sessao.simulada or b.torre.porta:
+                raise RuntimeError("Falha na bancada virtual.")
+            bancada.parar()
+            painel.fechar_bancada()
+            root.update()
+            if painel.bancada or painel.programando:
+                raise RuntimeError("Falha no encerramento da bancada.")
+            print("SAGA_BANCADA_OK", flush=True)
             import saga_acoes
             for i, nome, _, destino in saga_acoes.COMANDOS:
                 if isinstance(destino, int):

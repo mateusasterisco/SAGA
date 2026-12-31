@@ -410,7 +410,7 @@ def exportar(r,path,altura):
             for i,(pts,area,cor) in enumerate(zip(r.faces,_sentido(r.faces),r.cores),1):
                 out.writerow([i,*pts.ravel().tolist(),float(area),cor])
         else:
-            f.write("# SAGA 15.2 / 6.7   mm   +Y up   Z=0\n")
+            f.write("# SAGA 15.2 / 6.8   mm   +Y up   Z=0\n")
             indices={}
             faces=[]
             for tri in r.faces:

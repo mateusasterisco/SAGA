@@ -119,9 +119,12 @@ class Torre(ttk.LabelFrame):
             aviso=f"Desvio {el-alvo:+.2f}°  ·  "+("Dentro da faixa" if ok else "Fora da faixa")
             aviso=aviso.replace("-0.00°","+0.00°")
         txt(120,14,aviso,"#71dfb9" if ok else "#ffbc6a")
-        txt(120,34,"ADXL345   ·   "+(f"{leitura.norma_g:.3f} g" if leitura.norma_g is not None else "Sem leitura"),n=9)
+        txt(120,34,"Acelerômetro   ·   "+(f"{leitura.norma_g:.3f} g" if leitura.norma_g is not None else "Sem leitura"),n=9)
         p=leitura.pulsos
-        self.sinais.config(text=f"F249   {'—' if p is None else p} pulsos     ·     Mín. {contato(leitura.fim_min)}     ·     Máx. {contato(leitura.fim_max)}")
+        dado = f"{p} pulsos" if p is not None else "Sensor sem valor"
+        if leitura.valor is not None:
+            dado = f"Bruto {leitura.bruto}   ·   Valor {leitura.valor:.5g}"
+        self.sinais.config(text=f"{dado}     ·     Mín. {contato(leitura.fim_min)}     ·     Máx. {contato(leitura.fim_max)}")
 
 
 class AbaEnsaio(ttk.Frame):
@@ -186,6 +189,7 @@ class AbaEnsaio(ttk.Frame):
         from saga_painel_firmware import PainelFirmware
         self.firmware=PainelFirmware(self.abas,self)
         self.abas.add(self.firmware,text="ESP32 e firmware")
+        ttk.Button(topo,text="Configurar bancada",command=self.firmware.abrir_bancada).pack(side="right",padx=4)
         barra=ttk.Frame(pg)
         barra.pack(fill="x")
         ttk.Label(barra,text="ESP32  /  USB").pack(side="left",padx=(0,6))
@@ -229,6 +233,10 @@ class AbaEnsaio(ttk.Frame):
                 controle.state(["disabled"])
 
     def _stop(self):
+        painel = getattr(getattr(self, "firmware", None), "bancada", None)
+        if painel and painel.sessao and not painel.sessao.simulada:
+            painel.parar()
+            return
         if self.varredura.giro:
             self.varredura._parar()
             return
@@ -385,6 +393,9 @@ class AbaEnsaio(ttk.Frame):
         self.mensagem.set("Sessão encerrada. Refaça o zero ao reconectar.")
 
     def conectar(self):
+        if self.vna._firmware_ocupado:
+            self.mensagem.set("Desconecte o configurador de bancada antes de usar a porta.")
+            return
         if self.vna.aviso_serial:
             self.mensagem.set(self.vna.aviso_serial)
             return
@@ -398,6 +409,7 @@ class AbaEnsaio(ttk.Frame):
             return
         self.desligar()
         v._porta_sensores=self.porta=porta
+        self.leitor=LeitorSensores(perfil_esperado=self.firmware.perfil_validado)
         self.leitor.conectar(porta)
         self.mensagem.set("Aguarde as amostras. Zere somente com os dois suportes em nível.")
 
@@ -437,6 +449,9 @@ class AbaEnsaio(ttk.Frame):
             r=self.resumo_visual()
             self.enlace.atualizar(r["az_b"],r["el_b"],rotulo=r["rotulo"],az_tx=r["az_a"],el_tx=r["el_a"])
         pode_parar=bool(e.motor and e.motor.habilitado and (e.motor.ref or e.motor.movendo))
+        painel = self.firmware.bancada
+        if painel and painel.sessao and not painel.sessao.simulada:
+            pode_parar = painel._perfil["motores"]
         self.stop.state(["!disabled" if pode_parar or self.varredura.giro else "disabled"])
         self.varredura.atualizar(e)
         self.timer=self._agenda.agendar("telemetria", self._tick, 125)
@@ -473,7 +488,7 @@ class AbaEnsaio(ttk.Frame):
         elif pagina==3:
             texto="Série angular  ·  S21 do enlace"
         elif pagina==4:
-            texto="ESP32   ·   " + ("Arduino CLI em uso" if self.firmware.ocupado else "Treino e diagnóstico USB")
+            texto="ESP32   ·   " + ("Arduino CLI em uso" if self.firmware.programando else "Configuração, simulação e USB")
         return dict(texto=texto,ativo=ativo,conectado=ativo,rotulo=rotulo,az_a=az_a,az_b=az_b,
                     el_a=el_a,el_b=el_b,em_varredura=self.inicio is not None,
                     progresso=sum(l.estavel for l in (e.a,e.b))/2,status=self.mensagem.get())
@@ -483,7 +498,7 @@ class AbaEnsaio(ttk.Frame):
         tol=numero(self.tol.get())
         if not 0<tol<=90:
             raise ValueError("Revise a tolerância angular.")
-        return dict(instante=agora(),ms_esp=e.ms,idade_s=e.idade_s,fonte="SIMULACAO" if e.simulado else self.porta,
+        return dict(instante=agora(),ms_esp=e.ms,idade_s=e.idade_s,perfil_esp32=e.perfil,fonte="SIMULACAO" if e.simulado else self.porta,
                     tolerancia_deg=tol,ajustes=ajustes,A=asdict(e.a),B=asdict(e.b))
 
     def salvar(self):

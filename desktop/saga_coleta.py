@@ -298,7 +298,7 @@ class Coleta:
         if inicio and self.cfg.modo==AUTO:
             if (e.motor.a,e.motor.b)!=(inicio["motor"]["a"],inicio["motor"]["b"]):
                 raise ValueError("O azimute mudou durante a medição.")
-        return dict(instante=agora(),ms_esp=e.ms,idade_s=e.idade_s,fonte=self.base["fonte"],
+        return dict(instante=agora(),ms_esp=e.ms,idade_s=e.idade_s,perfil_esp32=e.perfil,fonte=self.base["fonte"],
                     tolerancia_deg=self.cfg.tolerancia,ajustes=ajustes,A=asdict(e.a),B=asdict(e.b),
                     motor=asdict(e.motor) if e.motor else None,
                     origem_azimute="passos ESP32" if self.cfg.modo==AUTO else "manual")

@@ -27,6 +27,8 @@ class LeituraTorre:
     fim_max: bool | None = None
     norma_g: float | None = None
     amostras: int = 0
+    bruto: int | None = None
+    valor: float | None = None
 
 
 @dataclass(frozen=True)
@@ -110,6 +112,8 @@ class _Controle:
                 self.enviada = None
 
     def _validar(self, nome, alvos, agora):
+        if nome not in ("ZERO", "STOP", "MOVE", "GIRO") or len(alvos) != (2 if nome in _MOVIMENTOS else 0):
+            raise ValueError("Comando de motor ou número de parâmetros inválido.")
         m = self.motor
         if not m:
             raise ValueError("O firmware precisa enviar telemetria de controle dos azimutes.")
@@ -202,6 +206,7 @@ class EstadoSensores:
     simulado: bool = False
     ms: int | None = None
     motor: Motor | None = None
+    perfil: str = ""
 
 
 def _contador(n):
@@ -212,6 +217,10 @@ def _torre(obj):
     if not isinstance(obj, dict) or not {"g", "p", "min", "max"} <= obj.keys():
         raise ValueError("Faltam os campos g, p, min ou max da torre.")
     g, p = obj["g"], obj["p"]
+    v, bruto = obj.get("v"), obj.get("bruto")
+    if ((v is not None and (type(v) not in (float, int) or not -1e30 <= v <= 1e30))
+            or (bruto is not None and not _contador(bruto))):
+        raise ValueError("Amostra de sensor inválida.")
     if g is not None:
         if (not isinstance(g, list) or len(g) != 3
                 or any(type(v) not in (int, float) or not -4 <= v <= 4 for v in g)):
@@ -230,6 +239,10 @@ def interpretar_quadro(linha):
 
 
 def _quadro(linha):
+    return _decodificar(linha)[0]
+
+
+def _decodificar(linha):
     """Valida uma linha completa antes de alterar o estado de qualquer torre."""
     if not isinstance(linha, (bytes, str)) or len(linha) > _MAX_LINHA:
         raise ValueError("A linha de telemetria é inválida ou excede 512 bytes.")
@@ -241,13 +254,17 @@ def _quadro(linha):
             or obj["saga"] != 1 or not _contador(obj.get("ms"))):
         raise ValueError("Confira a versão do protocolo SAGA e o contador ms.")
     motor = _motor(obj["motor"]) if "motor" in obj else None
-    return obj["ms"], _torre(obj.get("A")), _torre(obj.get("B")), motor
+    perfil = obj.get("perfil", "")
+    if not isinstance(perfil, str) or len(perfil) > 64 or not perfil.isascii() or not perfil.isprintable():
+        raise ValueError("Identificação inválida do firmware.")
+    return (obj["ms"], _torre(obj.get("A")), _torre(obj.get("B")), motor), obj
 
 
 class _Canal:
     def __init__(self):
         self.vetores = deque(maxlen=_AMOSTRAS)
         self.pulsos = self.minimo = self.maximo = None
+        self.valor = self.bruto = None
 
     def receber(self, g, p, minimo, maximo):
         if p != self.pulsos or g is None:
@@ -258,7 +275,8 @@ class _Canal:
 
     def leitura(self, zero, sentido):
         n = len(self.vetores)
-        estado = dict(pulsos=self.pulsos, fim_min=self.minimo, fim_max=self.maximo, amostras=n)
+        estado = dict(pulsos=self.pulsos, fim_min=self.minimo, fim_max=self.maximo, amostras=n,
+                      bruto=self.bruto, valor=self.valor)
         if not n:
             return LeituraTorre(**estado)
         media = tuple(sum(eixo)/n for eixo in zip(*self.vetores))
@@ -287,14 +305,22 @@ def _abrir_serial(porta):
 class LeitorSensores:
     """Uma porta física ou uma simulação por vez, com filas de tamanho limitado."""
 
-    def __init__(self, *, relogio=monotonic, abrir=_abrir_serial):
+    def __init__(self, *, relogio=monotonic, abrir=_abrir_serial, perfil_esperado=None,
+                 coletar=False):
         self._relogio, self._abrir = relogio, abrir
         self._lock = Lock()
         self._parada = self._thread = None
         self._ajuste = {"A": (0.0, 1), "B": (0.0, 1)}
+        self._esperado = perfil_esperado
+        self._fila = deque(maxlen=64) if coletar else None
         self._limpar("Sensores desconectados.")
 
     def _limpar(self, mensagem):
+        self._perfil = ""
+        self._certas = 0
+        self._visto = self._relogio()
+        if self._fila is not None:
+            self._fila.clear()
         self._diagnosticos = 0
         self._entrada = _Canal(), _Canal()
         self._controle = _Controle()
@@ -313,8 +339,14 @@ class LeitorSensores:
         with self._lock:
             self._ajuste[torre] = zero_deg, int(sinal)
 
-    def _registrar(self, quadro):
+    def _registrar(self, quadro, obj=None):
         ms, a, b, motor = quadro
+        obj = obj or {}
+        perfil = obj.get("perfil", "")
+        if self._esperado and perfil != self._esperado:
+            raise ValueError("A placa não usa o perfil selecionado. Confira a porta e o programa gravado.")
+        if self._ms is not None and self._perfil != perfil:
+            raise ValueError("O firmware mudou durante a sessão. Reconecte a placa.")
         reinicio = False
         agora = self._relogio()
         if self._ms is not None:
@@ -324,25 +356,55 @@ class LeitorSensores:
             reinicio = salto > _MAX_U32 // 2
             if salto > 250 or agora-self._instante > _TEMPO_LIMITE:
                 self._diagnosticos = 0
+                self._certas = 0
                 self._entrada = _Canal(), _Canal()
+        self._perfil = perfil
+        self._certas = min(3, self._certas + 1)
+        if self._fila is not None:
+            self._fila.append(obj)
+        # O painel clássico continua compatível com o protocolo das torres antigas.
+        # A bancada configurável só libera saídas após conferir o perfil no PC.
+        bloqueado = bool(motor and perfil.startswith("BANCADA_") and
+                        (not self._esperado or self._certas < 3))
+        if bloqueado:
+            motor = None
         livres = all(contato is False for contato in (*a[2:], *b[2:]))
         self._controle.atualizar(motor, agora, livres, reinicio)
         if motor and motor.movendo:
             self._entrada = _Canal(), _Canal()
         self._entrada[0].receber(*a)
         self._entrada[1].receber(*b)
+        for canal, nome in zip(self._entrada, "AB"):
+            canal.valor = obj.get(nome, {}).get("v")
+            canal.bruto = obj.get(nome, {}).get("bruto")
         self._instante, self._ms = agora, ms
         self._mensagem = "Simulação local." if self._simulado else "Recebendo telemetria do ESP32."
+        if bloqueado:
+            self._mensagem = ("Conferindo perfil da bancada…" if self._esperado else
+                              "Somente leitura. Valide o perfil em Configurar bancada e reconecte.")
         return True
 
     def alimentar(self, linha):
         """Injeta uma linha para teste local, sem misturar com uma porta ativa."""
-        quadro = _quadro(linha)
+        quadro, obj = _decodificar(linha)
         with self._lock:
             if self._parada is not None:
                 raise ValueError("Desconecte a porta de sensores antes de simular.")
             self._simulado = True
-            return self._registrar(quadro)
+            return self._registrar(quadro, obj)
+
+    def consumir(self):
+        with self._lock:
+            self._visto = self._relogio()
+            dados = list(self._fila or ())
+            if self._fila is not None:
+                self._fila.clear()
+            return dados
+
+    def confirmado(self):
+        with self._lock:
+            return bool(self._conectado and self._certas >= 3 and self._instante is not None
+                        and self._relogio()-self._instante <= _FRESCO)
 
     def estado(self):
         with self._lock:
@@ -358,7 +420,7 @@ class LeitorSensores:
                         for canal, nome in zip(self._entrada, ("A", "B")))
             return EstadoSensores(self._conectado, atrasado, mensagem, idade,
                                   a, b, self._simulado, self._ms,
-                                  None if atrasado else self._controle.motor)
+                                  None if atrasado else self._controle.motor, self._perfil)
 
     def _pedir(self, nome, *alvos):
         with self._lock:
@@ -457,14 +519,14 @@ class LeitorSensores:
                     descartar = False
                     continue
                 try:
-                    quadro = _quadro(linha)
+                    quadro, obj = _decodificar(linha)
                 except ValueError:
                     continue  # Ex.: mensagens de inicialização da placa.
                 with self._lock:
                     if parada.is_set():
                         return
-                    if self._registrar(quadro):
-                        if (quadro[3] is None and json.loads(linha).get("perfil") == "SAGA_USB_66"
+                    if self._registrar(quadro, obj):
+                        if (quadro[3] is None and obj.get("perfil") == "SAGA_USB_66"
                                 and quadro[1] == quadro[2] == (None, None, None, None)):
                             self._diagnosticos += 1
                             if self._diagnosticos >= 3:
@@ -473,4 +535,10 @@ class LeitorSensores:
                             self._diagnosticos = 0
             with self._lock:
                 if not parada.is_set():
-                    self._enviar(canal, controle.proximo(self._relogio()))
+                    agora = self._relogio()
+                    if (self._fila is not None and agora-self._visto > .65 and
+                            not (controle.enviada and controle.enviada.nome == "STOP") and
+                            controle.motor and (controle.retencao or controle.motor.movendo or
+                                                controle.pendente and controle.pendente.nome != "STOP")):
+                        controle.pedir("STOP", (), agora)
+                    self._enviar(canal, controle.proximo(agora))
