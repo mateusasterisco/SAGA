@@ -1,4 +1,13 @@
-# SAGA 15.2 · Lote 6.7
+# SAGA 15.2 · Lote 6.8 em validação
+
+O [guia do operador](BANCADA.md) cobre simulação, preparação da placa e aquisição. Consulte a [especificação de hardware](PERFIL-ESP32.md) antes de ligar a montagem.
+
+- `saga_esp32.py` valida os perfis e gera o sketch Arduino. `saga_firmware.py` compila, confere os arquivos e condiciona a gravação à confirmação e à identidade da porta.
+- `saga_bancada.py` implementa as sessões virtuais e USB. `saga_bancada_ui.py` integra configuração, calibração, monitor e CSV. `saga_sensores.py` interpreta a telemetria e supervisiona a fila de comandos.
+- `test_esp32.py` também aceita o caminho de um compilador C++ em `SAGA_TEST_CXX` para executar o firmware com periféricos simulados. A abertura automatizada do EXE inclui um exercício sem placa.
+- Para validar a bancada física, documente placa, sensores, drivers, fonte, redução, polaridades, velocidade, fins de curso e intertravamentos. Confirme o ângulo com uma referência externa e o comportamento após perda de comunicação. Registre o perfil usado junto dos dados brutos.
+
+## Histórico do lote 6.7
 
 O lote 6.7 dá continuidade ao editor vetorial da edição desktop do lote 6.6. O firmware de diagnóstico e a edição HTML permanecem nas versões anteriores. Consulte [DESENHO.md](DESENHO.md) para repetir os exemplos.
 
@@ -25,6 +34,6 @@ A base é o ZIP do lote 6.5. O painel usa o protocolo local de diagnóstico. A c
 
 O diagnóstico em Python 3.12 concluiu 191 testes. A janela abriu as dez abas, simulou 400 pulsos para 90°, inseriu 81 faces e desfez a operação. A edição portátil passou em 41 verificações do núcleo e 16 dos controles simulados. Os [comandos de validação](DESENVOLVIMENTO.md) permitem repetir essas verificações sem conectar equipamentos.
 
-## Pendências de bancada
+## Pendências registradas no lote 6.7
 
 Confirmar o modelo de placa antes de gravar o diagnóstico. Depois validar a porta USB e registrar a eletrônica da torre. Recuperar o sketch de acionamento da montagem real, se disponível. Verificar os limites, a referência, as mensagens de estado e o comportamento em perda de comunicação antes de considerar movimento físico. O diagnóstico deste lote é passivo e não configura GPIO de motor.

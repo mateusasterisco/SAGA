@@ -1,5 +1,7 @@
 # Primeiros passos com as duas torres
 
+Este roteiro descreve o simulador inicial e o diagnóstico USB passivo. Para selecionar sensores, gerar o firmware de controle e monitorar os eixos, abra **Torres → Configurar bancada** e siga o [guia do lote 6.8](BANCADA.md). Gravar o diagnóstico em uma placa configurada substitui o firmware de controle.
+
 ## 1. Treine sem comprar uma placa
 
 Abra **Torres → ESP32 e firmware → Simulador**. O treino funciona sem internet ou dispositivo USB. Os mostradores A e B representam azimutes virtuais independentes.
