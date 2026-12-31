@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 
@@ -207,10 +208,16 @@ int main() {
 """
 
 
-@skipUnless(os.environ.get("SAGA_TEST_CXX"), "Defina SAGA_TEST_CXX para o ensaio C++ no computador.")
+# O runner Windows do GitHub fornece MinGW no PATH. Preserve a escolha local explícita.
+_CXX = os.environ.get("SAGA_TEST_CXX")
+if not _CXX and os.environ.get("GITHUB_ACTIONS") == "true":
+    _CXX = shutil.which("g++") or shutil.which("clang++")
+
+
+@skipUnless(_CXX, "Defina SAGA_TEST_CXX para o ensaio C++ no computador.")
 class Sketch(TestCase):
     def executar(self, perfil):
-        cxx = Path(os.environ["SAGA_TEST_CXX"])
+        cxx = Path(_CXX)
         self.assertTrue(cxx.is_absolute() and cxx.is_file())
         with TemporaryDirectory() as pasta:
             raiz = Path(pasta)
