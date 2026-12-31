@@ -1,11 +1,12 @@
 @echo off
 setlocal
-pushd "%~dp0" || goto pasta
+pushd "%~dp0desktop" || goto pasta
 if not exist "escolher_python.py" goto extrair
 set "PYTHONUTF8=1"
 set "PYLAUNCHER_ALLOW_INSTALL="
 set "PYLAUNCHER_ALWAYS_INSTALL="
 set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
+if not defined VIRTUAL_ENV if exist "..\.venv\Scripts\python.exe" set "VIRTUAL_ENV=%CD%\..\.venv"
 if defined VIRTUAL_ENV if exist "%VIRTUAL_ENV%\Scripts\python.exe" goto local
 if exist "%LocalAppData%\Programs\Python\Python313\python.exe" goto p313
 for /d %%P in ("%LOCALAPPDATA%\Programs\Python\Python*" "%ProgramFiles%\Python*") do if exist "%%~fP\python.exe" (
@@ -25,7 +26,7 @@ goto fim
 "%VIRTUAL_ENV%\Scripts\python.exe" -B "escolher_python.py" abrir
 goto fim
 :detectado
-"%saga_boot%" -B "escolher_python.py" goto
+"%saga_boot%" -B "escolher_python.py" abrir
 goto fim
 :p313
 "%LocalAppData%\Programs\Python\Python313\python.exe" -B "escolher_python.py" abrir

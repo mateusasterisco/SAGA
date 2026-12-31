@@ -14,7 +14,7 @@ from saga_normalizacao import normalizar_s11,salvar_normalizacao_csv
 from saga_perfis_vna import (aplicar_perfil,importar_padroes,conferir_instrumento,
                              salvar_perfil,carregar_perfil)
 from saga_reabrir import abrir_medicao
-from test_lote_saga import medir,Fonte,curva
+from tests.test_lote_saga import medir,Fonte,curva
 
 
 class Lote65(unittest.TestCase):

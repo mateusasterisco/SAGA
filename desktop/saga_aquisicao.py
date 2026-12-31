@@ -126,6 +126,7 @@ class AbaLiteVNA(ttk.Frame):
         self._ao_concluir = None
         self._ao_falhar = None
         self._encerrar = None
+        self._firmware_ocupado = False
         self._reserva_torre = False
         self._cancelamento = Event()
         self._progresso_pendente = Queue()
@@ -499,7 +500,7 @@ class AbaLiteVNA(ttk.Frame):
         self.pagina.xview_moveto(0)
 
     def livre(self):
-        return self._tarefa is None and self._encerrar is None and not self._reserva_torre
+        return self._tarefa is None and self._encerrar is None and not self._reserva_torre and not self._firmware_ocupado
 
     def _pronto_para_aquisicao(self):
         if self.aviso_serial:
@@ -755,7 +756,7 @@ class AbaLiteVNA(ttk.Frame):
         return self._vna is not None and self._vna.conectado
 
     def _atualizar_botoes(self):
-        ocupado = self._tarefa is not None or self._encerrar is not None or self._reserva_torre
+        ocupado = not self.livre()
         conectado = self._esta_conectado()
         if not conectado:
             self._instrumento.set("Desconectado")

@@ -255,7 +255,7 @@ class PainelVarredura(ttk.Frame):
         self._autorizar_giro()
 
     def _autorizar_giro(self):
-        livre=(not self.ativa and not self.giro and not self.zero_pendente
+        livre=(not getattr(self.vna,"_firmware_ocupado",False) and not self.ativa and not self.giro and not self.zero_pendente
                and (not self.vna.aviso_serial or self.modo.get()==SIM))
         falta_modelo=self.modo.get()==SIM and self.usar_mom.get() and self.modelo_mom is None
         estado(self.iniciar,livre and self.candidata is not None and not falta_modelo)
@@ -265,6 +265,9 @@ class PainelVarredura(ttk.Frame):
 
     def mover(self,k,passo=0):
         """O giro avulso nunca usa MOVE com uma estimativa da posição da outra torre."""
+        if getattr(self.vna,"_firmware_ocupado",False):
+            self.status.set("Aguarde a operação do Arduino CLI.")
+            return
         if self.vna.aviso_serial and self.modo.get()!=SIM:
             self.status.set(self.vna.aviso_serial)
             return
@@ -356,6 +359,9 @@ class PainelVarredura(ttk.Frame):
         return path
 
     def _zero(self):
+        if getattr(self.vna,"_firmware_ocupado",False):
+            self.status.set("Aguarde a operação do Arduino CLI.")
+            return
         if self.vna.aviso_serial or self.ativa or self.modo.get()!=AUTO:
             return
         try:
@@ -387,6 +393,9 @@ class PainelVarredura(ttk.Frame):
         self.em_pausa=self.aguardando=False
 
     def _iniciar(self):
+        if getattr(self.vna,"_firmware_ocupado",False):
+            self.status.set("Aguarde a operação do Arduino CLI.")
+            return
         if self.vna.aviso_serial and self.modo.get()!=SIM:
             self.status.set(self.vna.aviso_serial)
             return

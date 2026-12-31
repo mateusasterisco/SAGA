@@ -174,7 +174,7 @@ def aba_sobre(container, criar_painel_equacoes, vincular_rolagem):
     conteudo = ttk.Frame(canvas, padding=(16, 14, 16, 16))
     janela = canvas.create_window((0, 0), window=conteudo, anchor="nw")
 
-    titulo_saga = ttk.Label(conteudo, text="Sistema de Análise de Ganho de Antenas  ·  15.2   /   6.5",
+    titulo_saga = ttk.Label(conteudo, text="Sistema de Análise de Ganho de Antenas  ·  15.2   /   6.7",
                            font=("Segoe UI", 16, "bold"), justify="left")
     titulo_saga.pack(anchor="w")
     intro = ttk.Label(

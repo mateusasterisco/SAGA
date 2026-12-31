@@ -295,6 +295,7 @@ class LeitorSensores:
         self._limpar("Sensores desconectados.")
 
     def _limpar(self, mensagem):
+        self._diagnosticos = 0
         self._entrada = _Canal(), _Canal()
         self._controle = _Controle()
         self._conectado = self._simulado = False
@@ -322,6 +323,7 @@ class LeitorSensores:
                 return False  # Duplicatas não prolongam a validade.
             reinicio = salto > _MAX_U32 // 2
             if salto > 250 or agora-self._instante > _TEMPO_LIMITE:
+                self._diagnosticos = 0
                 self._entrada = _Canal(), _Canal()
         livres = all(contato is False for contato in (*a[2:], *b[2:]))
         self._controle.atualizar(motor, agora, livres, reinicio)
@@ -461,7 +463,14 @@ class LeitorSensores:
                 with self._lock:
                     if parada.is_set():
                         return
-                    self._registrar(quadro)
+                    if self._registrar(quadro):
+                        if (quadro[3] is None and json.loads(linha).get("perfil") == "SAGA_USB_66"
+                                and quadro[1] == quadro[2] == (None, None, None, None)):
+                            self._diagnosticos += 1
+                            if self._diagnosticos >= 3:
+                                self._mensagem = "Diagnóstico USB confirmado. Motores e sensores indisponíveis."
+                        else:
+                            self._diagnosticos = 0
             with self._lock:
                 if not parada.is_set():
                     self._enviar(canal, controle.proximo(self._relogio()))

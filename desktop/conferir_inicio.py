@@ -34,7 +34,7 @@ def verificar(janela=False):
                 titulo = root.title()
                 if not root.winfo_viewable() or min(root.winfo_width(), root.winfo_height()) < 100:
                     raise RuntimeError("O Windows não exibiu a janela principal.")
-                if "SAGA 15.2" not in titulo or "Lote 6.5" not in titulo:
+                if "SAGA 15.2" not in titulo or "Lote 6.7" not in titulo:
                     raise RuntimeError("Título inesperado na abertura.")
                 print("Janela visível", titulo, root.geometry(), flush=True)
             b = root.bancada
@@ -47,6 +47,22 @@ def verificar(janela=False):
                     raise RuntimeError(f"A navegação não acompanhou a aba {i+1}.")
                 if erros:
                     raise RuntimeError(erros[0])
+            painel = b.torre.firmware
+            b.caderno.select(b.torre)
+            b.torre.abas.select(painel)
+            painel.zerar()
+            painel.alvo.set("90")
+            painel.girar()
+            root.update()
+            if "400 pulsos" not in painel.resultado or painel.ocupado or b.torre.porta:
+                raise RuntimeError("Falha no exercício de giro local.")
+            painel.parar()
+            for i in (1,2,0):
+                painel.paginas.select(i)
+                root.update()
+            if not painel.gravar.instate(["disabled"]) or painel.sim.em_curso:
+                raise RuntimeError("Estado inicial incorreto no painel ESP32.")
+            print("SAGA_ESP32_OK · treino 90 graus · 400 pulsos · sem USB",flush=True)
             import saga_acoes
             for i, nome, _, destino in saga_acoes.COMANDOS:
                 if isinstance(destino, int):
@@ -64,6 +80,26 @@ def verificar(janela=False):
             b.caderno.select(editor)
             root.update()
             editor._draw()
+            from PIL import Image
+            import saga_malha as malha
+            foto = Image.new("RGBA",(36,36),"white")
+            foto.paste("black",(3,3,33,33))
+            foto.paste("white",(12,12,24,24))
+            g = malha.vetorizar(foto,ruido=0,simplificar=0)
+            if abs(g.area - 756)>1e-8 or len(malha.triangular(g))!=8:
+                raise RuntimeError("Falha no traçado de contorno com furo.")
+            oficina = editor.fractais()
+            root.update()
+            oficina.atualizar()
+            if not oficina.resultado or len(oficina.resultado.caminhos)!=81:
+                raise RuntimeError("Falha ao gerar a antena de Sierpinski.")
+            oficina.aplicar()
+            root.update()
+            if len(editor.sel)!=81:
+                raise RuntimeError("Falha na inserção vetorial.")
+            editor.undo()
+            root.update()
+            print("SAGA_DESENHO_OK · VTracer · GEOS · 81 faces · desfazer", flush=True)
             if b.torre.demo or b.torre.varredura.ativa or b.vna._tarefa is not None:
                 raise RuntimeError("Abertura iniciou uma operação inesperada.")
             if not b.vna._medir.instate(["disabled"]) or b.vna._reabrir.instate(["disabled"]):
@@ -75,7 +111,7 @@ def verificar(janela=False):
             if restantes & ids:
                 raise RuntimeError(f"Temporizadores não cancelados {sorted(restantes & ids)}")
             t.call("update")
-            if not all(d._agenda.fechada for d in donos):
+            if not painel.agenda.fechada or not all(d._agenda.fechada for d in donos):
                 raise RuntimeError("Agenda de eventos aberta após encerrar.")
             if t.eval("set ::saga_inicio"):
                 erros.append(t.eval("set ::saga_inicio"))

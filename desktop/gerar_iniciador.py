@@ -9,8 +9,10 @@ import zipfile
 
 from diagnosticar_saga import rodar, PADRAO_TK
 
-NOME = "SAGA-15.2-Lote-6.5"
+NOME = "SAGA-15.2-Lote-6.7"
 MODULOS = (
+    "saga_malha.py", "saga_oficina.py",
+    "saga_firmware.py", "saga_painel_firmware.py",
     "saga.py", "saga_abertura.py", "saga_acoes.py", "saga_ajuda.py",
     "saga_alinhamento.py", "saga_analise_rf.py", "saga_aquisicao.py",
     "saga_arquivo.py", "saga_calculos.py", "saga_calibracao.py",

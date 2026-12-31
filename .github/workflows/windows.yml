@@ -2,7 +2,9 @@ name: SAGA para Windows
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +12,6 @@ permissions:
 
 jobs:
   windows:
-    if: github.event_name == 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
     runs-on: windows-2025
     timeout-minutes: 25
     env:
@@ -36,22 +37,22 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt PyInstaller==6.22.3
 
       - name: Conferir os módulos seriais sem acessar portas
-        run: python -B iniciar_saga.py --verificar-imports-serial
+        run: python -B desktop/iniciar_saga.py --verificar-imports-serial
 
       - name: Testar a edição portátil
-        run: node verificar_portatil.cjs
+        run: node portatil/verificar_portatil.cjs
 
       - name: Testar inicialização offline, encerramento e regressões
         run: |
-          python -B diagnosticar_saga.py
+          python -B desktop/diagnosticar_saga.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-Content -Path 'diagnostico-SAGA-*.txt' -Tail 6
+          Get-Content -Path 'desktop/diagnostico-SAGA-*.txt' -Tail 6
 
       - name: Gerar e verificar o executável e a distribuição
         run: |
-          python -B gerar_exe.py
+          python -B desktop/gerar_exe.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $pacotes = @(Get-ChildItem -Path 'SAGA-EXE-*\*-Windows.zip' -File)
+          $pacotes = @(Get-ChildItem -Path 'desktop/SAGA-EXE-*\*-Windows.zip' -File)
           if ($pacotes.Count -ne 1 -or $pacotes[0].Name -like '*-offline-Windows.zip') {
             throw 'Era esperado um único pacote com suporte serial.'
           }
@@ -60,7 +61,7 @@ jobs:
       - name: Disponibilizar o ZIP verificado
         uses: actions/upload-artifact@v7
         with:
-          path: SAGA-EXE-*/*-Windows.zip
+          path: desktop/SAGA-EXE-*/*-Windows.zip
           archive: false
           if-no-files-found: error
           retention-days: 14
@@ -68,7 +69,7 @@ jobs:
       - name: Exibir o fim dos registros em caso de falha
         if: failure()
         run: |
-          Get-ChildItem -Path 'diagnostico-SAGA-*.txt', 'SAGA-EXE-*\*.log' -File -ErrorAction SilentlyContinue |
+          Get-ChildItem -Path 'desktop/diagnostico-SAGA-*.txt', 'desktop/SAGA-EXE-*\*.log' -File -ErrorAction SilentlyContinue |
             ForEach-Object {
               Write-Output $_.Name
               Get-Content -LiteralPath $_.FullName -Tail 80

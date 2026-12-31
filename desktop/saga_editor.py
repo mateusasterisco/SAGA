@@ -19,6 +19,7 @@ from saga_ciclo_tk import AgendaTk
 UNIDADES = {"mm": 1., "cm": 10., "m": 1000., "pol": 25.4, "mil": .0254, "µm": .001}
 FUNDO, FOLHA, TEXTO = "#0a1015", "#121e26", "#bfd0d7"
 VERDE, OURO = "#58d5af", "#ffb963"
+MAX_INTERATIVO = 30000
 MAX_BYTES = 16 * 1024 * 1024
 
 
@@ -120,6 +121,10 @@ def limites(items):
     """Caixa da geometria real, sem a espessura visual do traço."""
     x, y, X, Y = math.inf, math.inf, -math.inf, -math.inf
     for s in items:
+        if all(n[0]==n[2]==n[4] and n[1]==n[3]==n[5] for n in s["nodes"]):
+            for n in s["nodes"]:
+                x,y,X,Y=min(x,n[0]),min(y,n[1]),max(X,n[0]),max(Y,n[1])
+            continue
         for seg in segmentos(s):
             xx, yy = (tuple(_extremos(*vs)) for vs in zip(*seg))
             x, y, X, Y = min(x, *xx), min(y, *yy), max(X, *xx), max(Y, *yy)
@@ -184,8 +189,8 @@ def _conferir(doc):
     validar(doc)
     if not doc["layers"]:
         raise ValueError("Falta uma camada.")
-    if sum(len(s["nodes"]) for s in doc["items"]) > 12000:
-        raise ValueError("Esta edição interativa admite até 12 000 nós.")
+    if sum(len(s["nodes"]) for s in doc["items"]) > MAX_INTERATIVO:
+        raise ValueError("Esta edição interativa admite até 30 000 nós.")
 
 
 def abrir_documento(path):
@@ -389,6 +394,7 @@ class EditorVetorial(ttk.Frame):
         self.passo = tk.StringVar(self, "1")
         self.snap = tk.BooleanVar(self, True)
         self.grid_on = tk.BooleanVar(self, True)
+        self.arestas = tk.BooleanVar(self, False)
         self.mensagem = tk.StringVar(self)
         self.pos = tk.StringVar(self)
         self._ultimo_encaixe = None
@@ -468,6 +474,11 @@ class EditorVetorial(ttk.Frame):
                             style="Ferramenta.TRadiobutton", command=self._modo).pack(side="left", padx=3)
         self.comandos["Concluir"] = self._btn(barra, "Concluir", self.concluir)
         self.comandos["Fechar"] = self._btn(barra, "Fechar curva", lambda: self.concluir(True))
+        for nome,fn in (("Vetorizar…",self.vetorizar),("Fractais…",self.fractais),
+                        ("Malha e operações…",self.malha),("Inkscape…",self.inkscape)):
+            b=self.comandos[nome]=self._btn(barra,nome,fn)
+            if nome in ("Vetorizar…","Fractais…"):
+                b.configure(style="BotaoAcento.TButton")
         self._quebrar(acoes)
         self._quebrar(barra)
         ttk.Label(self, textvariable=self.mensagem, foreground=OURO,
@@ -486,6 +497,7 @@ class EditorVetorial(ttk.Frame):
         self._btn(rodape, "−", lambda: self._zoom(.8))
         self._btn(rodape, "+", lambda: self._zoom(1.25))
         ttk.Checkbutton(rodape, text="Grade", variable=self.grid_on, command=self._draw).pack(side="left", padx=4)
+        ttk.Checkbutton(rodape, text="Arestas", variable=self.arestas, command=self._draw).pack(side="left", padx=3)
         ttk.Checkbutton(rodape, text="Encaixar", variable=self.snap).pack(side="left")
         ttk.Label(rodape, text="Passo").pack(side="left", padx=(6, 2))
         e = ttk.Entry(rodape, textvariable=self.passo, width=7)
@@ -1148,6 +1160,38 @@ class EditorVetorial(ttk.Frame):
             return True
         return False
 
+    def _oficina(self,indice,path=None):
+        if not self._ocioso():
+            return
+        try:
+            from saga_oficina import Oficina
+            if getattr(self,"oficina",None) and self.oficina.winfo_exists():
+                self.oficina.lift()
+                self.oficina.abas.select(indice)
+                if path:
+                    self.oficina.carregar(path)
+            else:
+                self.oficina=Oficina(self,indice,path)
+            return self.oficina
+        except (ImportError,OSError) as exc:
+            self._erro(f"Confira Shapely 2.1.2 e VTracer 1.1.0. {exc}")
+
+    def vetorizar(self):
+        return self._oficina(0)
+
+    def fractais(self):
+        return self._oficina(1)
+
+    def malha(self):
+        return self._oficina(2)
+
+    def inkscape(self):
+        try:
+            from saga_oficina import inkscape
+            inkscape(self)
+        except (ImportError,OSError) as exc:
+            self._erro(exc)
+
     def antena(self):
         if not self._ocioso() or not self._editavel():
             return
@@ -1254,10 +1298,14 @@ class EditorVetorial(ttk.Frame):
 
     def abrir(self):
         path = filedialog.askopenfilename(parent=self, title="Abrir desenho",
-            filetypes=[("Desenho vetorial", "*.sagavec *.svg"), ("SAGA", "*.sagavec"), ("SVG", "*.svg")])
+            filetypes=[("Desenhos e imagens", "*.sagavec *.svg *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp"),
+                       ("SAGA", "*.sagavec"), ("SVG", "*.svg"),
+                       ("Vetorizar imagem", "*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp")])
         if not path:
             return
         try:
+            if Path(path).suffix.lower() in {".png",".jpg",".jpeg",".tif",".tiff",".bmp",".webp"}:
+                return self._oficina(0,path)
             doc = abrir_documento(path)
             self._substituir(doc, Path(path) if path.lower().endswith(".sagavec") else None)
         except (OSError, UnicodeError, KeyError, AttributeError, TypeError, ValueError, OverflowError, RecursionError) as exc:
@@ -1524,6 +1572,19 @@ class EditorVetorial(ttk.Frame):
         self._agenda.agendar("render", self._render)
 
     def _tracar(self, s, camada_editavel, destaque=False):
+        if (s["closed"] and len(s["nodes"])==3 and s["fill"]!="none" and s["stroke"]=="none"
+            and all(n[0]==n[2]==n[4] and n[1]==n[3]==n[5] for n in s["nodes"])):
+            pts=[self._xy(n) for n in s["nodes"]]
+            if (max(p[0] for p in pts)<0 or min(p[0] for p in pts)>self.w
+                or max(p[1] for p in pts)<0 or min(p[1] for p in pts)>self.h):
+                return
+            cor="#6e4832" if self.arestas.get() else ""
+            if destaque and len(self.sel)<400:
+                cor=VERDE
+            item=self.cv.create_polygon(pts,fill=s["fill"],outline=cor)
+            if camada_editavel:
+                self.alvos[item]=(s["id"],None,None)
+            return
         pts = [*self._xy(s["nodes"][0])]
         for seg in segmentos(s):
             for p in _pontos(seg, .4/self.z, self.depth):

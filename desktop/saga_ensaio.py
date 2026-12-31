@@ -183,6 +183,9 @@ class AbaEnsaio(ttk.Frame):
         self.pol=Polarizacao(self.abas,vna,self.polarizar)
         self.abas.add(self.pol,text="Polarização")
         self._serie(tema)
+        from saga_painel_firmware import PainelFirmware
+        self.firmware=PainelFirmware(self.abas,self)
+        self.abas.add(self.firmware,text="ESP32 e firmware")
         barra=ttk.Frame(pg)
         barra.pack(fill="x")
         ttk.Label(barra,text="ESP32  /  USB").pack(side="left",padx=(0,6))
@@ -469,6 +472,8 @@ class AbaEnsaio(ttk.Frame):
             texto=f"Polarização  ·  {len(self.pol.amostras)} posições"
         elif pagina==3:
             texto="Série angular  ·  S21 do enlace"
+        elif pagina==4:
+            texto="ESP32   ·   " + ("Arduino CLI em uso" if self.firmware.ocupado else "Treino e diagnóstico USB")
         return dict(texto=texto,ativo=ativo,conectado=ativo,rotulo=rotulo,az_a=az_a,az_b=az_b,
                     el_a=el_a,el_b=el_b,em_varredura=self.inicio is not None,
                     progresso=sum(l.estavel for l in (e.a,e.b))/2,status=self.mensagem.get())
@@ -594,5 +599,6 @@ class AbaEnsaio(ttk.Frame):
 
     def fechar(self):
         self._agenda.fechar()
+        self.firmware.fechar()
         self.varredura.fechar()
         self.desligar()

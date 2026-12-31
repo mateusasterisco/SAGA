@@ -1,4 +1,4 @@
-"""SAGA 15.2, lote 6.5. Ponto de entrada do ZIP e do empacotamento Windows."""
+"""SAGA 15.2, lote 6.7. Ponto de entrada do ZIP e do empacotamento Windows."""
 import sys
 import traceback
 
@@ -24,7 +24,7 @@ def iniciar():
         registro = ""
         try:
             with pasta_log("falha-SAGA-", Path(sys.argv[0]).resolve().parent) as log:
-                log.write("SAGA 15.2 | 6.5\n" + sys.executable + "\n" + sys.version + "\n")
+                log.write("SAGA 15.2 | 6.7\n" + sys.executable + "\n" + sys.version + "\n")
                 traceback.print_exc(file=log)
                 registro = "\nRelatório em " + log.name
         except OSError:
@@ -37,7 +37,7 @@ def iniciar():
             mensagem = f"{type(exc).__name__} · {exc}"
             if isinstance(exc, ImportError):
                 mensagem += "\nConfira as dependências do Python usado para abrir o SAGA."
-            messagebox.showerror("SAGA 15.2 · lote 6.5", mensagem+registro)
+            messagebox.showerror("SAGA 15.2 · lote 6.7", mensagem+registro)
         except Exception:
             if sys.platform == "win32" and sys.stderr is None:
                 import ctypes

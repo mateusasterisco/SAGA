@@ -88,7 +88,7 @@ class TestProcessoTk(unittest.TestCase):
 
     def _rodar(self, *comando):
         proc = subprocess.run([sys.executable, "-B", *comando],
-                              cwd=Path(__file__).resolve().parent,
+                              cwd=Path(__file__).resolve().parent.parent,
                               env=dict(os.environ, PYTHONUTF8="1", PYTHONOPTIMIZE="0"),
                               capture_output=True, encoding="utf-8", errors="replace", timeout=100)
         log = proc.stdout + "\n" + proc.stderr
@@ -100,7 +100,7 @@ class TestProcessoTk(unittest.TestCase):
     def test_stderr_do_editor_em_outro_processo(self):
         casos = ("test_bezier_cancelamento_e_bloqueio", "test_documento_fica_em_mm",
                  "test_destruir_imediatamente_nao_deixa_erros_tcl")
-        log = self._rodar("-m", "unittest", "-v", *("test_editor.TestEditorTk." + c for c in casos))
+        log = self._rodar("-m", "unittest", "-v", *("tests.test_editor.TestEditorTk." + c for c in casos))
         self.assertNotIn("skipped", log.lower())
         for c in casos:
             self.assertIn(c, log)

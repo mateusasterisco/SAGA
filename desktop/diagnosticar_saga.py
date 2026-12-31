@@ -28,15 +28,15 @@ def main():
     with pasta_log("diagnostico-SAGA-", pasta) as log:
         print("Relatório", log.name, flush=True)
         try:
-            log.write("SAGA 15.2 · 6.5\nPython " + sys.version + "\n")
-            for dep in ("numpy","pandas","Pillow","matplotlib","openpyxl","pyserial","pyinstaller"):
+            log.write("SAGA 15.2 · 6.7\nPython " + sys.version + "\n")
+            for dep in ("numpy","pandas","Pillow","matplotlib","openpyxl","pyserial","shapely","vtracer","pyinstaller"):
                 try:
                     versao = metadata.version(dep)
                 except metadata.PackageNotFoundError:
                     versao = "não encontrado"
                 log.write(dep + " " + versao + "\n")
             print("1/3 · Conferindo sintaxe...", flush=True)
-            for path in sorted([*pasta.glob("*.py"), *pasta.glob("*.pyw")]):
+            for path in sorted([*pasta.glob("*.py"), *pasta.glob("*.pyw"), *pasta.glob("tests/*.py")]):
                 compile(path.read_bytes(), path.name, "exec")
             print("2/3 · Abrindo e fechando em modo offline...", flush=True)
             texto = rodar([sys.executable, "-B", "iniciar_saga.py", "--verificar-inicio"], pasta, log)
@@ -56,7 +56,8 @@ def main():
                             "test_escolhe_python_com_bibliotecas", "test_sem_processo_auxiliar_abre_uma_vez",
                             "test_reabrir_csv_de_cortes_sem_mesclar", "test_polar_importacao_automatica_e_reabertura",
                             "test_aulas_e_gif", "test_wav_silencio_e_formato", "test_identificacao_e_indice",
-                            "test_limites_ondulacao_e_frequencias")
+                            "test_limites_ondulacao_e_frequencias",
+                            "test_pula_diretorio_sem_permissao", "tests.test_malha.")
             if "skipped" in texto.lower() or not all(n in texto for n in obrigatorios):
                 raise RuntimeError("Suíte incompleta ou testes pulados.")
         except Exception:

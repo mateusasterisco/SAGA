@@ -1,4 +1,4 @@
-"""Gera um executável Windows do lote 6.5 numa pasta independente. Não instala dependências."""
+"""Gera um executável Windows do lote 6.7 numa pasta independente. Não instala dependências."""
 from importlib.util import find_spec
 from pathlib import Path
 import re
@@ -25,7 +25,7 @@ def distribuir(exe, offline):
     from zipfile import ZipFile, ZIP_STORED
     destino = exe.with_name(exe.stem + "-Windows.zip")
     auxiliar = destino.with_suffix(".parcial")
-    guia = ("SAGA 15.2 · Lote 6.5\r\n"
+    guia = ("SAGA 15.2 · Lote 6.7\r\n"
             "Extraia a pasta antes de usar. Abra " + exe.name + " com dois cliques.\r\n"
             "No aplicativo, F1 abre a ajuda e Ctrl+K localiza um comando.\r\n"
             "Use LiteVNA > Abrir arquivo para analisar uma medição salva.\r\n"
@@ -56,7 +56,7 @@ def main():
         raise SystemExit("Extraia a pasta completa antes de gerar o EXE.")
     print("Python usado", sys.executable, flush=True)
     ausentes = [m for m in ("tkinter", "numpy", "pandas", "PIL", "matplotlib", "openpyxl",
-                            "PyInstaller") if find_spec(m) is None]
+                            "shapely", "vtracer", "PyInstaller") if find_spec(m) is None]
     if ausentes:
         raise SystemExit("Faltam módulos neste Python para gerar o EXE: " + ", ".join(ausentes)
                          + ". Nenhum pacote foi instalado. Use ABRIR SAGA se faltar apenas PyInstaller.")
@@ -78,11 +78,13 @@ def main():
         if "SAGA_INICIO_OK" not in saida:
             raise SystemExit("O teste de abertura dos fontes não terminou.")
     print("Início offline dos fontes conferido. Gerando EXE, aguarde...", flush=True)
-    nome = "SAGA-15.2-Lote-6.5" + ("-offline" if aviso else "")
+    nome = "SAGA-15.2-Lote-6.7" + ("-offline" if aviso else "")
     cmd = [sys.executable, "-B", "-m", "PyInstaller", "--onefile", "--windowed", "--noupx",
            "--icon", str(criar_icone(pasta)), "--distpath", str(pasta), "--workpath", str(pasta / "build"), "--specpath", str(pasta),
            "--paths", str(origem), "--name", nome, "--hidden-import", "matplotlib.backends.backend_tkagg",
            "--hidden-import", "openpyxl", "--hidden-import", "winsound",
+           "--collect-all", "shapely", "--collect-all", "vtracer",
+           "--add-data", str(origem.parent / "licencas") + ";licencas",
            "--hidden-import", "PIL.GifImagePlugin", "--hidden-import", "PIL.ImageTk"]
     if aviso:
         cmd.extend(["--exclude-module", "serial"])

@@ -9,7 +9,7 @@ from gerar_iniciador import montar_pyz, MODULOS, NOME
 
 class TestIniciador(TestCase):
     def test_pyz_contem_apenas_aplicacao_e_inicializacao(self):
-        origem = Path(__file__).resolve().parent
+        origem = Path(__file__).resolve().parent.parent
         self.assertIn(NOME+".pyz", (origem/"IniciadorSaga.cs").read_text(encoding="utf-8"))
         with TemporaryDirectory() as pasta:
             destino = Path(pasta)/(NOME+".pyz")

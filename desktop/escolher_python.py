@@ -49,7 +49,7 @@ def avisar(texto):
         print(texto, file=sys.stderr)
     elif sys.platform == "win32":
         import ctypes
-        ctypes.windll.user32.MessageBoxW(None, texto, "SAGA 15.2 · 6.5", 16)
+        ctypes.windll.user32.MessageBoxW(None, texto, "SAGA 15.2 · 6.7", 16)
 
 
 def _ambiente():
@@ -146,7 +146,7 @@ def executar(acao="abrir", pacote=None):
         return 1
     with arquivo as log:
         try:
-            log.write("SAGA 15.2 | lote 6.5 | " + acao + "\n")
+            log.write("SAGA 15.2 | lote 6.7 | " + acao + "\n")
             falhas = []
             path = escolher(candidatos(pasta), acao, pasta, log, falhas_criacao=falhas)
             if path is None:
